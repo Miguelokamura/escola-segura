@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import cors from "cors";
 import { localAdmin } from "../credentials.js";
 
+// Valida o certificado antes de abrir o pool para não iniciar conexões TLS
+// sem autenticar o servidor MySQL.
 const caBase64 = process.env.DB_SSL_CA_B64?.replace(/\s/g, "");
 if (caBase64 && !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(caBase64)) {
   throw new Error("DB_SSL_CA_B64 precisa conter um certificado CA em Base64 válido.");
@@ -43,6 +45,8 @@ app.use(express.json());
 const production = process.env.NODE_ENV === "production";
 app.use(session({ secret: sessionSecret, resave: false, saveUninitialized: false, cookie: { httpOnly: true, sameSite: production ? "none" : "lax", secure: production } }));
 
+// A interface usa sessão de administrador; integrações móveis podem usar a chave
+// dedicada, enquanto os endpoints de professor exigem sempre o perfil do professor.
 const protegido = (req, res, next) => {
   const chaveMobile = req.get("X-Escola-Mobile-Key");
   if (req.session.admin || (localAdmin.chaveMobile && chaveMobile === localAdmin.chaveMobile)) return next();
@@ -361,7 +365,8 @@ app.post("/api/validar", async (req, res, next) => {
     conexao = await pool.getConnection();
     await conexao.beginTransaction();
 
-    // O bloqueio por aluno impede duas leituras simultâneas de liberarem passagem.
+    // A transação e o bloqueio por aluno impedem duas leituras simultâneas de
+    // liberarem passagens ou calcularem o mesmo tipo de movimento.
     const [alunos] = await conexao.execute(
       "SELECT id, nome, turma, ativo FROM alunos WHERE qr_token=? FOR UPDATE", [token]
     );

@@ -3,7 +3,8 @@
 O projeto está separado em duas aplicações independentes:
 
 - `python/`: versão original em Flask/Python.
-- `react/`: versão React + JavaScript descrita abaixo.
+- `react/`: aplicação web React/Vite com API Express e app Expo.
+- `cloud/`: implantação do Flask, migração MySQL e integração Arduino/ESP-01.
 
 # React + JavaScript
 
@@ -44,3 +45,15 @@ O login da interface React usa os administradores cadastrados no banco. Configur
 ## Implantação em nuvem
 
 Os arquivos de implantação do Flask, migração MySQL e Arduino estão em `cloud/`. Consulte [`cloud/DEPLOY.md`](cloud/DEPLOY.md) para instruções de configuração do banco Aiven, implantação no Render e conexão do ESP-01.
+
+## Organização do repositório
+
+- `python/`: aplicação Flask, templates, arquivos estáticos e testes da versão Python.
+- `react/client/`: interface web React.
+- `react/server/`: API Express, esquema e migrações do banco.
+- `react/mobile/`: aplicativo Expo para celular.
+- `cloud/`: configuração de implantação e integração do Arduino.
+
+Dependências instaladas (`node_modules`), builds, caches e credenciais locais não fazem parte do código versionado.
+
+Para entender os endpoints e os fluxos entre as interfaces, os servidores e o banco, consulte o [relatório de funcionamento das APIs](react/RELATORIO_API.md).

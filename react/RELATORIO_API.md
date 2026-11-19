@@ -1,32 +1,132 @@
-# Relatório: conexão da interface React com a API
+# Relatório: funcionamento e uso das APIs
 
-Data da verificação: 08/10/2026
+Data da análise: 19/11/2026
 
-## Diagnóstico
+## Resumo
 
-A interface React chama caminhos relativos como `/api/session`. Durante o desenvolvimento, o Vite encaminha essas chamadas para `http://localhost:3001`, conforme `client/vite.config.js`. A API usada pelo React é o servidor Express em `server/src/index.js`; ela é separada da API Flask em `python/app.py`.
+O repositório mantém dois backends independentes que acessam o banco MySQL:
 
-Na primeira verificação, nada respondia na porta 3001. Depois de iniciar a API Express, `/api/session` respondeu, mas `/api/dashboard` retornou HTTP 500. O servidor React não tinha `server/.env` e, sem esse arquivo, tentava conectar ao MySQL com a senha vazia definida como padrão. A configuração existente do Flask usa a mesma base `escola_segura`, mas tem credenciais próprias.
+| Backend | Implementação | Consumidores principais | Uso |
+|---|---|---|---|
+| API React | Express, em `react/server/src/index.js` | Interface React/Vite e aplicativo Expo | Painel, cadastro, professores, scanner e histórico |
+| API Flask | Flask, em `python/app.py` | Interface Flask, integração Arduino e implantação Render | Aplicação Python e validação de leituras do Arduino |
 
-## Correção aplicada e verificada
+As APIs não são um proxy uma da outra. Cada uma tem suas próprias rotas, autenticação e implementação das regras de negócio. Elas podem acessar o mesmo banco, mas precisam ter configurações compatíveis e o esquema MySQL deve conter as tabelas e colunas usadas por ambas.
 
-Criei `server/.env` local com a configuração de banco já usada pelo projeto Flask. Esse arquivo está listado no `.gitignore`, então não será incluído em commits. Reiniciei a API para carregar as configurações e confirmei:
+## Como a API Express é aplicada
 
-- `GET http://localhost:3001/api/session` responde;
-- login local seguido de `GET /api/dashboard` responde com HTTP 200;
-- a consulta ao banco funciona e retornou zero alunos cadastrados;
-- Vite entrega a interface em `http://localhost:5173/` e o proxy `/api` encaminha login e dashboard corretamente.
+### Interface web React
 
-Assim, o bloqueio confirmado era a API React parada e a configuração de banco ausente no servidor Express. A configuração local foi corrigida.
+O cliente em `react/client/src/main.jsx` centraliza as chamadas HTTP em uma função `api`. Ela:
 
-## Como iniciar
+- monta URLs no formato `/api/...`;
+- envia e recebe JSON;
+- inclui cookies de sessão (`credentials: "include"`);
+- transforma respostas HTTP e erros de formato em mensagens para as telas.
 
-No VS Code, inicie **React: iniciar API** e **React: iniciar interface**. A interface deve ser aberta pela URL do Vite, normalmente `http://localhost:5173`. Também é possível executar, em dois terminais dentro de `react`, `npm run dev:server` e `npm run dev:client`.
+Em desenvolvimento, `react/client/vite.config.js` encaminha `/api` para `http://127.0.0.1:3001`. Em outra implantação, `VITE_API_URL` pode definir a origem da API; vazio significa usar caminhos relativos, como no proxy do Vite.
 
-Se a tela ainda disser que a API está indisponível, confira se ambos os processos continuam ativos e se a API está na porta 3001. O servidor Flask/Python não substitui o servidor Express esperado pelo proxy React.
+As telas usam a API para restaurar a sessão e fazer login, carregar dashboard e histórico, manter cadastros de alunos e professores, consultar presenças e validar QR Codes. Dashboard e histórico atualizam os dados periodicamente.
 
-## Observação adicional
+### Aplicativo Expo
 
-O primeiro início do Vite foi bloqueado pelo sandbox (`spawn EPERM`). Com a permissão de execução fora dele, o Vite iniciou e a interface e o proxy foram verificados com sucesso.
+O app em `react/mobile/App.js` também chama a API Express. O endereço completo, incluindo `/api`, é configurado em `react/mobile/src/config.js`; para testes locais, o celular precisa alcançar o computador pela rede.
 
-Também encontrei marcadores de conflito Git (`<<<<<<<`, `=======`, `>>>>>>>`) no `README.md` da raiz. Eles prejudicam a leitura das instruções, mas não são usados pelo servidor e não explicam a falha HTTP observada.
+O login móvel chama `POST /api/mobile-login`. Se as credenciais configuradas forem aceitas, a resposta inclui uma chave móvel que o app mantém em memória e envia no cabeçalho `X-Escola-Mobile-Key`. O app usa essa chave para consultar dashboard, alunos e registros e para validar QR Codes.
+
+### Rotas Express
+
+As rotas abaixo são montadas sob o prefixo `/api`:
+
+| Rota | Uso |
+|---|---|
+| `GET /session` | Informa o usuário associado à sessão atual. |
+| `POST /login`, `POST /logout` | Inicia e encerra uma sessão de administrador ou professor. |
+| `POST /mobile-login` | Valida as credenciais móveis configuradas e emite a chave móvel. |
+| `GET /dashboard` | Retorna contagens do dia e os acessos mais recentes. |
+| `GET /alunos`, `POST /alunos`, `PUT /alunos/:id`, `DELETE /alunos/:id` | Consulta, cadastra, atualiza e exclui alunos. |
+| `POST /alunos/:id/toggle` | Ativa ou desativa um aluno. |
+| `GET /qrcode/:token` | Gera a imagem PNG do QR Code de um aluno. |
+| `POST /validar` | Valida um QR Code e registra a passagem. |
+| `GET /registros` | Retorna o histórico recente de acessos. |
+| `POST /registros/:id/justificativa` | Registra justificativa em uma tentativa negada por intervalo. |
+| `GET/POST /professores`, `PUT /professores/:id`, `POST /professores/:id/toggle` | Consulta, cadastra, atualiza, ativa ou desativa professores. |
+| `GET /professores/turmas` | Lista as turmas disponíveis para associação a professores. |
+| `GET /professor/turmas`, `GET /professor/presencas` | Retorna turmas e presenças permitidas ao professor autenticado. |
+
+O middleware `protegido` aceita sessão de administrador ou a chave móvel configurada. As rotas de professor usam `professorProtegido`, que verifica se o perfil está ativo. A validação de aluno também checa limites de campos, turma/sala e curso técnico.
+
+## Como a API Flask é aplicada
+
+O backend Flask em `python/app.py` serve tanto páginas HTML quanto endpoints JSON. Os templates usam os arquivos estáticos em `python/static`; seus scripts chamam as rotas do mesmo servidor, sem proxy entre aplicações.
+
+O login cria uma sessão Flask. As páginas administrativas e a maioria dos endpoints de gestão exigem administrador autenticado; as rotas de presenças exigem um professor ativo e limitam as consultas às turmas vinculadas a ele.
+
+### Rotas de API Flask
+
+| Rota | Uso |
+|---|---|
+| `GET /ping` | Health check usado para verificar se o serviço está respondendo. |
+| `GET/POST /api/alunos` | Lista ou cadastra alunos. |
+| `PUT/DELETE /api/alunos/:id`, `POST /api/alunos/:id/toggle` | Atualiza, exclui ou ativa/desativa um aluno. |
+| `GET /api/qrcode/:token` | Gera a imagem PNG do QR Code. |
+| `POST /api/validar` | Recebe o token lido pelo scanner e processa o acesso. |
+| `GET/POST /api/acesso` | Recebe leituras do Arduino por parâmetros ou JSON. |
+| `GET /api/registros` | Retorna o histórico de acessos. |
+| `POST /api/registros/:id/justificativa` | Registra justificativa para uma tentativa elegível. |
+| `GET /api/professor/turmas`, `GET /api/professor/presencas` | Retorna as turmas e presenças do professor autenticado. |
+
+As páginas HTML `/login`, `/`, `/alunos`, `/scanner`, `/registros`, `/professores` e `/professor` são renderizadas pelo Flask; não são endpoints da API Express.
+
+## Fluxos principais
+
+### Leitura de QR Code pela interface web
+
+1. A câmera no React lê o texto do QR Code.
+2. O cliente envia `POST /api/validar` para o Express.
+3. O Express consulta o MySQL dentro de uma transação e bloqueia a linha do aluno durante a decisão.
+4. A API determina entrada/saída, valida se o aluno está ativo e aplica o intervalo mínimo e as regras de atraso.
+5. O resultado e o novo registro são enviados ao cliente, que exibe o status.
+
+O app Expo usa o mesmo endpoint Express. A versão Flask tem outro endpoint de validação e lógica própria.
+
+### Leitura pelo Arduino
+
+1. O sketch em `cloud/arduino/esp01/EscolaSegura.ino` envia o código do QR e um identificador de evento para `/api/acesso` no serviço Flask.
+2. O Flask chama a validação de acesso, grava o resultado no MySQL e responde com `liberado` e `motivo`.
+3. O identificador persistente permite reconhecer reenvios do mesmo evento após uma falha de comunicação e evitar um segundo registro. A migração correspondente está em `cloud/migrar_banco.sh`.
+
+Na implantação descrita em `cloud/DEPLOY.md`, o Render hospeda o Flask. O React/Express continua sendo um serviço diferente.
+
+## Banco e configuração
+
+Ambos os backends leem parâmetros de conexão MySQL do ambiente, mas com arquivos de exemplo separados:
+
+- Flask local: `python/.env.example`; variáveis carregadas por `python/config.py`.
+- Express local: `react/server/.env.example`.
+- Produção Flask: variáveis configuradas no serviço Render, conforme `cloud/DEPLOY.md`.
+- Cliente móvel: URL da API em `react/mobile/src/config.js`.
+
+Os dois backends devem apontar para o banco correto. Não coloque senhas, chaves de sessão ou certificados nos arquivos versionados; use os arquivos `.env` locais ignorados pelo Git ou o gerenciador de variáveis/segredos do serviço.
+
+## Autenticação, erros e observações operacionais
+
+- O Express usa sessões HTTP com cookie e exige `SESSION_SECRET`. Para produção, sua configuração de cookie depende de `NODE_ENV`; CORS é limitado às origens informadas em `CORS_ORIGINS`.
+- O Express usa `DB_SSL_CA` ou `DB_SSL_CA_B64` para validar o certificado MySQL quando configurado. O Flask também aceita certificado CA e define timeout de conexão.
+- As rotas de validação Flask (`/api/validar` e `/api/acesso`) e Express (`/api/validar`) não exigem sessão de navegador no próprio endpoint. A interface React controla a navegação autenticada no cliente, o que não substitui autorização no servidor. Em implantação acessível pela internet, avalie autenticação/autorização apropriada para scanners e dispositivos.
+- No Express, a chave móvel é aceita pelo middleware `protegido`, que também protege operações administrativas; o middleware não diferencia permissões móveis das permissões de administrador. Restrinja esse acesso a operações necessárias ao app antes de tratar a chave como credencial de menor privilégio.
+- A chave móvel é uma credencial de acesso: use HTTPS fora da rede local, mantenha-a privada e configure sua rotação no serviço e no aplicativo quando necessário.
+- As regras de validação e os endpoints existem em dois backends. Alterar regras em apenas um deles pode causar resultados diferentes entre a aplicação Flask/Arduino e a aplicação React/Express.
+- Problemas de conexão com o MySQL podem fazer rotas de negócio falharem mesmo quando o processo HTTP está ativo. `/ping` verifica o Flask, mas não garante por si só que o banco ou todas as consultas estejam funcionando.
+
+## Iniciar localmente
+
+Na pasta `react`, instale as dependências e execute a API Express e o cliente em terminais separados:
+
+```bash
+npm install
+npm run dev:server
+npm run dev:client
+```
+
+Para executar Flask, configure as dependências listadas em `python/requirements.txt`, prepare `python/.env` e inicie `app.py` a partir da pasta `python`. O app Expo requer configuração de uma URL acessível pelo celular. O guia de implantação do Flask e Arduino está em [`../cloud/DEPLOY.md`](../cloud/DEPLOY.md).

@@ -1,11 +1,10 @@
-react/node_modules/
-react/mobile/node_modules/
-react/mobile/node_modules/
+**/node_modules/
 react/client/dist/
 react/server/.env
 .env
 **/.env
 ca.pem
 *.pem
+react/mobile-test-cookie.txt
 __pycache__/
 *.py[cod]

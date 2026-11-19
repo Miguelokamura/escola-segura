@@ -14,6 +14,8 @@ import { BrowserQRCodeReader } from "@zxing/browser";
 import "./styles.css";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+// Mantém cookies de sessão e transforma respostas inválidas/erros HTTP em mensagens
+// que as telas podem exibir sem repetir o tratamento em cada operação.
 const api = async (url, options = {}) => {
   const response = await fetch(`${API_BASE_URL}/api${url}`, {
     ...options,
@@ -537,6 +539,8 @@ function Scanner() {
   useEffect(() => {
     reader.current = new BrowserQRCodeReader();
     reader.current.decodeFromVideoDevice(undefined, video.current, async value => {
+      // O leitor emite vários quadros por segundo; bloqueie novas leituras até
+      // terminar a validação e, quando solicitada, a justificativa.
       if (!value || bloqueado.current) return;
       bloqueado.current = true;
       try {
@@ -668,6 +672,7 @@ function App() {
   const [erroSessao, setErroSessao] = useState("");
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
+    // Restaura a sessão do servidor antes de renderizar rotas protegidas.
     let ativo = true;
     setErroSessao("");
     api("/session").then(d => { if (ativo) setAutenticado(d.user); }).catch(e => {

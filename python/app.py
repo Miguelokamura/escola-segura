@@ -525,6 +525,8 @@ def processar_validacao_qr(token, event_id=None):
     db = mysql.connector.connect(**DB_CONFIG)
     cur = db.cursor(dictionary=True)
     try:
+        # A fila do Arduino pode reenviar um evento após perder a resposta; devolva
+        # o resultado salvo em vez de registrar a mesma passagem novamente.
         if event_id:
             cur.execute(
                 "SELECT r.tipo, r.status, a.nome, a.turma FROM registros r "
@@ -642,6 +644,7 @@ def api_validar():
 
 @app.route("/api/acesso", methods=["GET", "POST"])
 def api_acesso():
+    """Valida leituras do Arduino, aceitando QR e ID por query string ou JSON."""
     dados = request.get_json(silent=True) or {}
     token = str(dados.get("codigo") or request.args.get("codigo") or "").strip()
     event_id = str(dados.get("evento_id") or request.args.get("evento_id") or "").strip()
