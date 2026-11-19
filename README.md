@@ -56,4 +56,4 @@ Os arquivos de implantação do Flask, migração MySQL e Arduino estão em `clo
 
 Dependências instaladas (`node_modules`), builds, caches e credenciais locais não fazem parte do código versionado.
 
-Para entender os endpoints e os fluxos entre as interfaces, os servidores e o banco, consulte o [relatório de funcionamento das APIs](react/RELATORIO_API.md).
+Para entender os endpoints e os fluxos entre as interfaces, os servidores e o banco, consulte [Dados das APIs](react/DADOS_DAS_API.md).
