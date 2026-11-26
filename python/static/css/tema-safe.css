@@ -1,0 +1,337 @@
+/* 1. Paleta, tokens de cor e medidas do tema claro. */
+:root {
+  --vermelho-50: #FEF2F2;
+  --vermelho-100: #FEE2E2;
+  --vermelho-200: #FECACA;
+  --vermelho-300: #FCA5A5;
+  --vermelho-400: #F87171;
+  --vermelho-500: #EF4444;
+  --vermelho-600: #DC2626;
+  --vermelho-700: #B91C1C;
+  --vermelho-800: #991B1B;
+  --vermelho-900: #7F1D1D;
+  --vermelho-950: #450A0A;
+
+  --cor-fundo: #FFFFFF;
+  --cor-superficie: #FFFFFF;
+  --cor-elevada: #FAFAFA;
+  --cor-texto: #1C1917;
+  --cor-texto-suave: #57534E;
+  --cor-borda: #E7E5E4;
+  --cor-placeholder: #78716C;
+  --cor-link: #991B1B;
+  --cor-primaria: #991B1B;
+  --cor-primaria-forte: #7F1D1D;
+  --cor-primaria-texto: #991B1B;
+  --cor-primaria-linha: #991B1B;
+  --cor-primaria-suave: #FEF2F2;
+  --cor-primaria-suave-hover: #FEE2E2;
+  --cor-perigo: #DC2626;
+  --cor-perigo-hover: #B91C1C;
+  --cor-marca: #7F1D1D;
+  --cor-marca-texto: #FFFFFF;
+  --cor-marca-borda: rgba(0, 0, 0, .18);
+  --cor-branco: #FFFFFF;
+  --cor-selecao: #B91C1C;
+  --cor-contorno-topo: rgba(255, 255, 255, .4);
+  --fundo-hover-topo: rgba(255, 255, 255, .14);
+  --fundo-hover-lateral: rgba(255, 255, 255, .12);
+  --cor-sucesso: #15803D;
+  --fundo-sucesso: #DCFCE7;
+  --cor-aviso: #B45309;
+  --fundo-aviso: #FEF3C7;
+  --cor-erro: #B91C1C;
+  --fundo-erro: #FEE2E2;
+  --raio-pill: 999px;
+  --raio-textarea: 16px;
+  --raio-cartao: 20px;
+  --transicao: 180ms cubic-bezier(.4, 0, .2, 1);
+  color-scheme: light;
+}
+
+/* 2. Modo escuro por atributo ou classe, sem duplicar a escala da marca. */
+:root:is([data-tema="dark"], [data-theme="dark"], [data-theme="escuro"], .modo-escuro, .dark) {
+  --cor-fundo: #0A0A0A;
+  --cor-superficie: #171717;
+  --cor-elevada: #1F1F1F;
+  --cor-texto: #FAFAFA;
+  --cor-texto-suave: #A3A3A3;
+  --cor-borda: #2A2A2A;
+  --cor-placeholder: #737373;
+  --cor-link: #F87171;
+  --cor-primaria: #DC2626;
+  --cor-primaria-forte: #EF4444;
+  --cor-primaria-texto: #FCA5A5;
+  --cor-primaria-linha: #B91C1C;
+  --cor-primaria-suave: rgba(220, 38, 38, .16);
+  --cor-primaria-suave-hover: rgba(220, 38, 38, .24);
+  --cor-marca: #111111;
+  --cor-marca-texto: #FAFAFA;
+  --cor-marca-borda: #B91C1C;
+  --cor-contorno-topo: rgba(255, 255, 255, .4);
+  --fundo-hover-topo: rgba(255, 255, 255, .14);
+  --fundo-hover-lateral: rgba(255, 255, 255, .12);
+  --cor-sucesso: #4ADE80;
+  --fundo-sucesso: rgba(74, 222, 128, .14);
+  --cor-aviso: #FBBF24;
+  --fundo-aviso: rgba(251, 191, 36, .14);
+  --cor-erro: #F87171;
+  --fundo-erro: rgba(248, 113, 113, .14);
+  color-scheme: dark;
+}
+
+/* O atributo escuro legado da interface também ativa os tokens escuros. */
+:root[data-theme="escuro"] { color-scheme: dark; }
+:root[data-theme="claro"] { color-scheme: light; }
+
+/* Preferência do sistema quando não há uma escolha clara explícita. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="light"]):not([data-theme="light"]):not([data-theme="claro"]):not(.modo-claro) {
+    --cor-fundo: #0A0A0A;
+    --cor-superficie: #171717;
+    --cor-elevada: #1F1F1F;
+    --cor-texto: #FAFAFA;
+    --cor-texto-suave: #A3A3A3;
+    --cor-borda: #2A2A2A;
+    --cor-placeholder: #737373;
+    --cor-link: #F87171;
+    --cor-primaria: #DC2626;
+    --cor-primaria-forte: #EF4444;
+    --cor-primaria-texto: #FCA5A5;
+    --cor-primaria-linha: #B91C1C;
+    --cor-primaria-suave: rgba(220, 38, 38, .16);
+    --cor-primaria-suave-hover: rgba(220, 38, 38, .24);
+    --cor-marca: #111111;
+    --cor-marca-texto: #FAFAFA;
+    --cor-marca-borda: #B91C1C;
+    --cor-sucesso: #4ADE80;
+    --fundo-sucesso: rgba(74, 222, 128, .14);
+    --cor-aviso: #FBBF24;
+    --fundo-aviso: rgba(251, 191, 36, .14);
+    --cor-erro: #F87171;
+    --fundo-erro: rgba(248, 113, 113, .14);
+    color-scheme: dark;
+  }
+}
+
+/* 3. Base, superfícies, links, seleção e foco visível. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; scrollbar-width: thin; scrollbar-color: var(--cor-primaria) var(--cor-fundo); }
+html:is([data-tema="dark"], [data-theme="dark"], [data-theme="escuro"], .modo-escuro, .dark) { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-tema="light"]):not([data-theme="light"]):not([data-theme="claro"]):not(.modo-claro) { color-scheme: dark; }
+}
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  transition: color var(--transicao), background-color var(--transicao);
+}
+h1, h2, h3, h4, h5, h6 { color: var(--cor-texto); }
+a { color: var(--cor-link); transition: color var(--transicao); }
+::placeholder { color: var(--cor-placeholder); opacity: 1; }
+::selection { color: var(--cor-branco); background: var(--cor-selecao); }
+:focus-visible { outline: 2px solid var(--vermelho-500); outline-offset: 2px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--cor-fundo); }
+::-webkit-scrollbar-thumb { background: var(--cor-primaria); border: 2px solid var(--cor-fundo); border-radius: var(--raio-pill); }
+
+/* 4. Botões flat em formato de pílula e variações com nomes alternativos. */
+button, input[type="button"], input[type="submit"], input[type="reset"], .botao, .btn, [role="button"] {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-width: 44px;
+  min-height: 46px;
+  padding-block: .65rem;
+  padding-inline: clamp(1.2rem, 3vw, 1.9rem);
+  color: var(--cor-branco);
+  background: var(--cor-primaria);
+  border: 1px solid transparent;
+  border-radius: var(--raio-pill);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--transicao), color var(--transicao), border-color var(--transicao), transform var(--transicao);
+}
+button:active:not(:disabled), input[type="button"]:active:not(:disabled), input[type="submit"]:active:not(:disabled), input[type="reset"]:active:not(:disabled), .botao:active, .btn:active, [role="button"]:active {
+  transform: scale(.96);
+  transition-duration: 80ms;
+}
+button:disabled, input[type="button"]:disabled, input[type="submit"]:disabled, input[type="reset"]:disabled, button[aria-disabled="true"], .botao:disabled, .btn:disabled, [role="button"][aria-disabled="true"] {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+.botao-secundario, .btn-secondary, .button-secondary, .button-edit {
+  color: var(--cor-primaria-texto);
+  background: transparent;
+  border: 1.5px solid var(--cor-primaria-linha);
+}
+.botao-suave, .btn-soft { color: var(--cor-primaria-texto); background: var(--cor-primaria-suave); }
+.botao-fantasma, .btn-ghost { color: var(--cor-primaria-texto); background: transparent; border-color: transparent; }
+.botao-perigo, .btn-danger, .button-danger { color: var(--cor-branco); background: var(--cor-perigo); }
+.botao-icone { min-width: 46px; padding-inline: .6rem; }
+.botao-pequeno, .btn-sm, .mini { min-height: 38px; padding-inline: 1rem; font-size: .875rem; }
+.botao-grande, .btn-lg { min-height: 52px; font-size: 1.05rem; }
+.botao-bloco { width: 100%; }
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not([aria-disabled="true"]):hover, input[type="button"]:not(:disabled):hover, input[type="submit"]:not(:disabled):hover, input[type="reset"]:not(:disabled):hover, .botao:not(:disabled):hover, .btn:not(:disabled):hover, [role="button"]:not([aria-disabled="true"]):hover { background: var(--cor-primaria-forte); }
+  .botao-secundario:not(:disabled):hover, .btn-secondary:not(:disabled):hover, .button-secondary:not(:disabled):hover, .button-edit:not(:disabled):hover, .botao-fantasma:not(:disabled):hover, .btn-ghost:not(:disabled):hover { background: var(--cor-primaria-suave); }
+  .botao-suave:not(:disabled):hover, .btn-soft:not(:disabled):hover { background: var(--cor-primaria-suave-hover); }
+  .botao-perigo:not(:disabled):hover, .btn-danger:not(:disabled):hover, .button-danger:not(:disabled):hover { background: var(--cor-perigo-hover); }
+}
+
+/* 5. Campos de formulário em pílula, com área de texto própria. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding-block: .65rem;
+  padding-inline: 1.1rem;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1.5px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+  font: inherit;
+  transition: color var(--transicao), background-color var(--transicao), border-color var(--transicao);
+}
+textarea { min-height: 110px; border-radius: var(--raio-textarea); resize: vertical; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--cor-primaria); }
+input:disabled, textarea:disabled, select:disabled { color: var(--cor-texto-suave); background: var(--cor-fundo); cursor: not-allowed; opacity: .7; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cor-primaria); }
+input[type="file"] { max-width: 100%; color: var(--cor-texto); }
+
+/* 6. Topo e lateral sólidos, com filetes que mudam junto com o tema. */
+.topbar, .navbar, .barra-topo, .app-header, .sidebar, .lateral, .app-sidebar {
+  color: var(--cor-marca-texto);
+  background: var(--cor-marca);
+}
+.topbar, .navbar, .barra-topo, .app-header { border-bottom: 3px solid var(--cor-marca-borda); }
+.sidebar, .lateral, .app-sidebar { border-inline-end: 3px solid var(--cor-marca-borda); }
+.topbar a, .navbar a, .barra-topo a, .app-header a, .sidebar a, .lateral a, .app-sidebar a { color: var(--cor-marca-texto); }
+.topbar button, .navbar button, .barra-topo button, .app-header button,
+.topbar input[type="button"], .topbar input[type="submit"], .topbar input[type="reset"],
+.navbar input[type="button"], .navbar input[type="submit"], .navbar input[type="reset"],
+.barra-topo input[type="button"], .barra-topo input[type="submit"], .barra-topo input[type="reset"],
+.app-header input[type="button"], .app-header input[type="submit"], .app-header input[type="reset"] {
+  color: var(--cor-marca-texto);
+  background: transparent;
+  border: 1.5px solid var(--cor-contorno-topo);
+}
+.sidebar button, .lateral button, .app-sidebar button,
+.sidebar input[type="button"], .sidebar input[type="submit"], .sidebar input[type="reset"],
+.lateral input[type="button"], .lateral input[type="submit"], .lateral input[type="reset"],
+.app-sidebar input[type="button"], .app-sidebar input[type="submit"], .app-sidebar input[type="reset"] {
+  color: var(--cor-marca-texto);
+  background: transparent;
+  border-color: transparent;
+}
+.nav-links a { color: var(--cor-marca-texto); }
+@media (hover: hover) and (pointer: fine) {
+  .topbar button:not(:disabled):hover, .navbar button:not(:disabled):hover, .barra-topo button:not(:disabled):hover, .app-header button:not(:disabled):hover,
+  .topbar input[type="button"]:not(:disabled):hover, .topbar input[type="submit"]:not(:disabled):hover, .topbar input[type="reset"]:not(:disabled):hover,
+  .navbar input[type="button"]:not(:disabled):hover, .navbar input[type="submit"]:not(:disabled):hover, .navbar input[type="reset"]:not(:disabled):hover,
+  .barra-topo input[type="button"]:not(:disabled):hover, .barra-topo input[type="submit"]:not(:disabled):hover, .barra-topo input[type="reset"]:not(:disabled):hover,
+  .app-header input[type="button"]:not(:disabled):hover, .app-header input[type="submit"]:not(:disabled):hover, .app-header input[type="reset"]:not(:disabled):hover { background: var(--fundo-hover-topo); }
+  .sidebar button:not(:disabled):hover, .lateral button:not(:disabled):hover, .app-sidebar button:not(:disabled):hover,
+  .sidebar input[type="button"]:not(:disabled):hover, .sidebar input[type="submit"]:not(:disabled):hover, .sidebar input[type="reset"]:not(:disabled):hover,
+  .lateral input[type="button"]:not(:disabled):hover, .lateral input[type="submit"]:not(:disabled):hover, .lateral input[type="reset"]:not(:disabled):hover,
+  .app-sidebar input[type="button"]:not(:disabled):hover, .app-sidebar input[type="submit"]:not(:disabled):hover, .app-sidebar input[type="reset"]:not(:disabled):hover { background: var(--fundo-hover-lateral); }
+  .nav-links a:hover, .nav-links a.active { background: var(--fundo-hover-lateral); }
+}
+
+/* 7. Cartões planos com borda fina e cantos amplos. */
+.card, .cartao, .painel {
+  min-width: 0;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+.page-content { max-width: 1440px; }
+.page-content h1, .page-content h2 { border-color: var(--cor-primaria); }
+.stat, .stat b, .stat .card-hint { color: var(--cor-texto); }
+.stat.verde { border-top-color: var(--cor-sucesso); }
+.stat.azul { border-top-color: var(--cor-primaria); }
+.stat.vermelho { border-top-color: var(--cor-erro); }
+.stat.laranja { border-top-color: var(--cor-aviso); }
+
+/* 8. Tabelas com cabeçalho claro, linha de destaque e rolagem móvel. */
+table { width: 100%; border-collapse: collapse; color: var(--cor-texto); background: var(--cor-superficie); }
+thead th {
+  padding: .75rem 1rem;
+  color: var(--cor-primaria-texto);
+  background: transparent;
+  border-bottom: 2px solid var(--cor-primaria);
+  font-size: .8125rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-align: start;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+tbody td { padding: .85rem 1rem; border-bottom: 1px solid var(--cor-borda); }
+tbody tr:last-child td { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) {
+  tbody tr:hover { background: var(--cor-primaria-suave); }
+}
+.tabela-rolagem { max-width: 100%; overflow-x: auto; border-radius: var(--raio-textarea); -webkit-overflow-scrolling: touch; }
+.table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* 9. Selos de estado em contorno, com cores semânticas por tema. */
+.selo, .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .7rem;
+  color: var(--cor-texto-suave);
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: var(--raio-pill);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.selo-sucesso, .badge-success { color: var(--cor-sucesso); }
+.selo-aviso, .badge-warning { color: var(--cor-aviso); }
+.selo-erro, .badge-danger { color: var(--cor-erro); }
+.verde { color: var(--cor-sucesso); }
+.laranja { color: var(--cor-aviso); }
+.vermelho, .erro { color: var(--cor-erro); }
+
+/* 10. Responsividade para celular sem ampliar a página horizontalmente. */
+img, video, canvas, svg { max-width: 100%; }
+.page-content, .card, form, table { min-width: 0; }
+@media (max-width: 640px) {
+  button, input[type="button"], input[type="submit"], input[type="reset"], .botao, .btn, [role="button"] { font-size: .95rem; }
+  button[type="submit"], button:not([type]), .botao-bloco { width: 100%; }
+  .page-content { width: min(100% - 24px, 1440px); }
+  .form-actions { align-items: stretch; }
+  .form-actions button { flex: 1 1 100%; }
+  .app-header { gap: .5rem; padding-inline: .75rem; }
+  .app-brand { min-width: 0; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .scanner-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  button, input[type="button"], input[type="submit"], input[type="reset"], .botao, .btn, [role="button"] { min-height: 44px; }
+}
+
+/* 11. Redução de movimento conforme a preferência de acessibilidade. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

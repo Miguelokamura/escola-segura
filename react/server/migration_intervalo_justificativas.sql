@@ -1,3 +1,4 @@
+-- Execute uma vez para guardar bloqueios por intervalo e justificativas.
 USE escola_segura;
 
 ALTER TABLE registros

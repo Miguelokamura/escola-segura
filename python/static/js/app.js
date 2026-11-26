@@ -2,14 +2,17 @@ let ALUNOS = [];
 let REGISTROS = [];
 let BUSCA_ALUNOS = "";
 
+// Atalho para localizar os elementos usados repetidamente pelas telas.
 function $(id) { return document.getElementById(id); }
 
+// Codifica valores antes de inseri-los em células construídas como HTML.
 function escaparHtml(valor) {
 	const elemento = document.createElement("span");
 	elemento.textContent = String(valor ?? "");
 	return elemento.innerHTML;
 }
 
+// Exibe o retorno das operações de cadastro no formulário.
 function mostrarMensagem(texto, sucesso) {
 	const mensagem = $("mensagem-aluno");
 	if (!mensagem) return;
@@ -17,6 +20,7 @@ function mostrarMensagem(texto, sucesso) {
 	mensagem.className = `mensagem ${sucesso ? "sucesso" : "erro-mensagem"}`;
 }
 
+// Busca os alunos, aplica o filtro de texto e redesenha a tabela.
 async function carregarAlunos() {
 	const resposta = await fetch("/api/alunos");
 	ALUNOS = await resposta.json();
@@ -53,6 +57,7 @@ async function carregarAlunos() {
 
 $("busca-alunos")?.addEventListener("input", e => { BUSCA_ALUNOS = e.target.value; carregarAlunos(); });
 
+// Ajusta campos obrigatórios conforme o ano escolar selecionado.
 function atualizarCamposAnoEscolar() {
 	const ano = $("f-turma").value;
 	const anoValido = Array.from($("f-turma").options).some(opcao => opcao.value === ano && !opcao.dataset.legado);
@@ -68,6 +73,7 @@ function atualizarCamposAnoEscolar() {
 $("f-turma")?.addEventListener("change", atualizarCamposAnoEscolar);
 atualizarCamposAnoEscolar();
 
+// Valida o formulário e cria ou atualiza o cadastro via API.
 $("form-aluno")?.addEventListener("submit", async e => {
 	e.preventDefault();
 	const formulario = e.currentTarget;
@@ -114,6 +120,7 @@ $("form-aluno")?.addEventListener("submit", async e => {
 	}
 });
 
+// Preenche o formulário com os dados do aluno escolhido para edição.
 function editar(id) {
 	const aluno = ALUNOS.find(x => x.id === id);
 	$("aluno-id").value = aluno.id;
@@ -140,17 +147,20 @@ function editar(id) {
 	window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Solicita à API a ativação ou desativação do aluno.
 async function alternar(id) {
 	await fetch(`/api/alunos/${id}/toggle`, { method: "POST" });
 	carregarAlunos();
 }
 
+// Confirma a exclusão e atualiza a listagem após a resposta.
 async function excluir(id) {
 	if (!confirm("Excluir este aluno e todo o histórico dele?")) return;
 	await fetch(`/api/alunos/${id}`, { method: "DELETE" });
 	carregarAlunos();
 }
 
+// Restaura o formulário para o modo de novo cadastro.
 function limparForm() {
 	$("f-turma").querySelectorAll("[data-legado]").forEach(opcao => opcao.remove());
 	$("form-aluno").reset();
@@ -163,6 +173,9 @@ function limparForm() {
 
 $("btn-cancelar")?.addEventListener("click", limparForm);
 
+// Mostra somente o tipo e o status selecionados na página de histórico.
+
+// Carrega os registros, aplica os filtros e atualiza as tabelas e contagens.
 async function carregar() {
 	REGISTROS = await fetch("/api/registros").then(r => r.json());
 	const tipo = $("filtro-tipo").value;

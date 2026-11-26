@@ -3,6 +3,7 @@ const erroPresencas = document.getElementById("erro-presencas");
 let dadosPresencas = null;
 const turmaSelecionada = new URLSearchParams(window.location.search).get("turma") || "";
 
+// Atualiza os indicadores e a tabela a partir dos dados mais recentes.
 function desenharPresencas() {
   if (!dadosPresencas) return;
   const alunos = dadosPresencas.alunos;
@@ -44,6 +45,7 @@ function desenharPresencas() {
   });
 }
 
+// Consulta a API para as turmas autorizadas e apresenta erros na própria tela.
 async function carregarPresencas() {
   try {
     const query = turmaSelecionada ? `?turma=${encodeURIComponent(turmaSelecionada)}` : "";
@@ -59,5 +61,6 @@ async function carregarPresencas() {
   }
 }
 
+// Mantém o painel docente atualizado sem exigir recarga manual.
 carregarPresencas();
 window.setInterval(carregarPresencas, 10000);

@@ -1,4 +1,4 @@
-# Importação das bibliotecas, banco de dados, API
+# Dependências da aplicação, integração com o MySQL e recursos do Flask.
 import io
 import os
 import uuid
@@ -15,6 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from config import DB_CONFIG, SECRET_KEY
 
 app = Flask(__name__)
+# Restringe chamadas de navegador às origens configuradas para a API.
 CORS_ORIGINS = [origem.strip() for origem in
                 os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
                 if origem.strip()]
@@ -26,17 +27,19 @@ app.secret_key = SECRET_KEY
 
 @app.errorhandler(mysql.connector.Error)
 def handle_database_error(error):
+    """Converte falhas de banco em uma resposta temporária sem expor detalhes."""
     app.logger.exception("Falha ao acessar o banco de dados.", exc_info=error)
     return "Não foi possível acessar o banco agora. Verifique a conexão e tente novamente.", 503
 
 
 @app.get("/ping")
 def ping():
+    """Confirma que o servidor Flask está respondendo."""
     return jsonify({"ok": True})
 
 # ---- Função central para falar com o MySQL ----
 def query(sql, params=(), fetch=True, commit=False):
-    """Abre conexão, executa o SQL e fecha tudo automaticamente."""
+    """Executa uma consulta parametrizada e encerra a conexão com o banco."""
     db = mysql.connector.connect(**DB_CONFIG)
     cur = db.cursor(dictionary=True)  # retorna resultados como dicionário
     cur.execute(sql, params)
@@ -49,16 +52,20 @@ def query(sql, params=(), fetch=True, commit=False):
 
 # ---- Decorator que protege páginas ----
 def login_required(f):
+    """Restringe a rota decorada a sessões autenticadas como administrador."""
     @wraps(f)
     def wrapper(*a, **kw):
+        """Redireciona visitantes sem sessão administrativa para o login."""
         if "admin" not in session:
             return redirect(url_for("login"))
         return f(*a, **kw)
     return wrapper
 
 def professor_required(f):
+    """Confere sessão e situação ativa antes de liberar APIs docentes."""
     @wraps(f)
     def wrapper(*a, **kw):
+        """Valida o perfil docente e então executa a rota protegida."""
         if "professor" not in session:
             return jsonify({"ok": False, "msg": "Acesso restrito a professores."}), 403
         perfil = query(
@@ -73,6 +80,7 @@ def professor_required(f):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    """Autentica administradores ou professores e inicia a sessão adequada."""
     if session.get("admin"):
         return redirect(url_for("dashboard"))
     if session.get("professor"):
@@ -109,6 +117,7 @@ def login():
 
 @app.route("/logout")
 def logout():
+    """Encerra as sessões de administrador e professor."""
     session.pop("admin", None)
     session.pop("professor", None)
     return redirect(url_for("login"))
@@ -116,6 +125,7 @@ def logout():
 @app.route("/")
 @login_required
 def dashboard():
+    """Monta indicadores do dia e os acessos mais recentes para o painel."""
     hoje = date.today()
     stats = {
         "total_alunos": query("SELECT COUNT(*) c FROM alunos")[0]["c"],
@@ -137,22 +147,26 @@ def dashboard():
 @app.route("/alunos")
 @login_required
 def pagina_alunos():
+    """Exibe a interface de cadastro e consulta de alunos."""
     return render_template("alunos.html")
 
 @app.route("/scanner")
 @login_required
 def pagina_scanner():
+    """Exibe a tela de leitura de QR Codes."""
     return render_template("scanner.html")
 
 @app.route("/registros")
 @login_required
 def pagina_registros():
+    """Abre o histórico preservando os filtros enviados na URL."""
     return render_template("registros.html", tipo=request.args.get("tipo", "TODOS"),
                            status=request.args.get("status", "TODOS"))
 
 @app.route("/professores", methods=["GET", "POST"])
 @login_required
 def pagina_professores():
+    """Cadastra, edita e lista professores e as turmas que acompanham."""
     erro = None
     sucesso = ("Perfil do professor atualizado." if request.args.get("salvo")
                else None)
@@ -168,6 +182,7 @@ def pagina_professores():
     senha_form = request.form.get("senha", "")
     turmas_selecionadas = request.form.getlist("turmas")
     if request.method == "POST":
+        # Mantém os dados preenchidos para reexibi-los caso haja erro de validação.
         nome = nome_form.strip()
         usuario = usuario_form.strip()
         editando_id = None
@@ -185,6 +200,7 @@ def pagina_professores():
         elif not turmas:
             erro = "Selecione ao menos uma turma para o professor."
         elif erro is None:
+            # Confere turmas e usuários antes de gravar perfil e vínculos juntos.
             conexao = mysql.connector.connect(**DB_CONFIG)
             cursor = conexao.cursor()
             try:
@@ -288,6 +304,7 @@ def pagina_professores():
 
 @app.route("/professor")
 def pagina_professor():
+    """Exibe ao professor apenas as turmas vinculadas ao seu perfil."""
     if "professor" not in session:
         return redirect(url_for("login"))
     perfil = query(
@@ -309,6 +326,7 @@ def pagina_professor():
 @app.route("/professores/<int:professor_id>/toggle", methods=["POST"])
 @login_required
 def alternar_professor(professor_id):
+    """Inverte o estado ativo do perfil e informa o resultado na listagem."""
     query(
         "UPDATE professores SET ativo=NOT ativo WHERE id=%s",
         (professor_id,), fetch=False, commit=True)
@@ -323,6 +341,7 @@ def alternar_professor(professor_id):
 @app.route("/professores/<int:professor_id>/excluir", methods=["POST"])
 @login_required
 def excluir_professor(professor_id):
+    """Remove o perfil docente e suas relações em uma transação."""
     conexao = mysql.connector.connect(**DB_CONFIG)
     cursor = conexao.cursor()
     try:
@@ -341,6 +360,7 @@ def excluir_professor(professor_id):
 @app.route("/api/professor/presencas")
 @professor_required
 def api_professor_presencas():
+    """Retorna presenças do dia somente para as turmas autorizadas."""
     professor_id = session["professor"]["id"]
     turmas = query(
         "SELECT turma FROM professor_turmas WHERE professor_id=%s ORDER BY turma",
@@ -349,6 +369,7 @@ def api_professor_presencas():
     turma = request.args.get("turma", "")
     if turma and turma not in turmas_permitidas:
         return jsonify({"ok": False, "msg": "Você não tem acesso a esta turma."}), 403
+    # As subconsultas escolhem os eventos válidos mais recentes do dia por aluno.
     filtro_turma = " AND a.turma=%s" if turma else ""
     parametros = (professor_id, turma) if turma else (professor_id,)
     alunos = query(
@@ -382,6 +403,7 @@ def api_professor_presencas():
 @app.route("/api/professor/turmas")
 @professor_required
 def api_professor_turmas():
+    """Lista as turmas vinculadas ao professor autenticado."""
     turmas = query(
         "SELECT turma FROM professor_turmas WHERE professor_id=%s ORDER BY turma",
         (session["professor"]["id"],))
@@ -390,7 +412,9 @@ def api_professor_turmas():
 @app.route("/api/alunos", methods=["GET", "POST"])
 @login_required
 def api_alunos():
+    """Lista alunos ou valida e cria um novo cadastro."""
     if request.method == "POST":                    # CADASTRAR
+        # Normaliza os campos antes de validar limites e regras escolares.
         d = request.get_json(silent=True) or {}
         nome = d.get("nome", "").strip()
         matricula = d.get("matricula", "").strip()
@@ -418,6 +442,7 @@ def api_alunos():
         ano_escolar = next((ano for ano in anos_escolares
                             if turma == ano or turma.startswith(ano + " - Sala ")),
                            None)
+        # As turmas novas exigem sala; o curso técnico só se aplica aos dois últimos anos.
         if ano_escolar and turma not in (f"{ano_escolar} - Sala A",
                                          f"{ano_escolar} - Sala B"):
             return jsonify({"ok": False,
@@ -451,6 +476,7 @@ def api_alunos():
 @app.route("/api/alunos/<int:aid>", methods=["PUT", "DELETE"])
 @login_required
 def api_aluno_id(aid):
+    """Atualiza os dados de um aluno ou remove seu cadastro."""
     if request.method == "DELETE":                  # EXCLUIR
         query("DELETE FROM alunos WHERE id=%s", (aid,),
               fetch=False, commit=True)
@@ -506,7 +532,7 @@ def api_aluno_id(aid):
 @app.route("/api/alunos/<int:aid>/toggle", methods=["POST"])
 @login_required
 def api_aluno_toggle(aid):
-    """Ativa/desativa o aluno (em vez de excluir)."""
+    """Ativa ou desativa o aluno sem apagar seu histórico."""
     query("UPDATE alunos SET ativo = NOT ativo WHERE id=%s",
           (aid,), fetch=False, commit=True)
     return jsonify({"ok": True})
@@ -514,7 +540,7 @@ def api_aluno_toggle(aid):
 @app.route("/api/qrcode/<token>")
 @login_required
 def api_qrcode(token):
-    """Gera a imagem PNG do QR Code."""
+    """Gera e devolve como PNG o QR Code correspondente ao token."""
     img = qrcode.make(token, box_size=8, border=2)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -522,6 +548,7 @@ def api_qrcode(token):
 
 
 def processar_validacao_qr(token, event_id=None):
+    """Registra uma leitura e decide se a passagem pode ser autorizada."""
     db = mysql.connector.connect(**DB_CONFIG)
     cur = db.cursor(dictionary=True)
     try:
@@ -559,10 +586,12 @@ def processar_validacao_qr(token, event_id=None):
                     "AND status IN ('AUTORIZADO', 'ATRASADO') "
                     "ORDER BY data_hora DESC LIMIT 1", (aluno["id"],))
         ultimo = cur.fetchone()
+        # Alterna entrada/saída com base na última passagem autorizada do aluno.
         tipo = "SAIDA" if ultimo and ultimo["tipo"] == "ENTRADA" else "ENTRADA"
         aluno_info = {"nome": aluno["nome"], "turma": aluno["turma"] or ""}
 
         if not aluno["ativo"]:
+            # Registra tentativas de alunos desativados, sem liberar a passagem.
             if event_id:
                 cur.execute("INSERT INTO registros "
                             "(aluno_id, tipo, metodo, status, arduino_event_id) "
@@ -576,6 +605,7 @@ def processar_validacao_qr(token, event_id=None):
                             "tipo": tipo, "msg": f"⛔ NEGADO — {aluno['nome']} está desativado."})
 
         if ultimo and int(ultimo["segundos_desde"]) < 3600:
+            # Bloqueia leituras repetidas dentro de uma hora e permite justificar depois.
             restante = 3600 - int(ultimo["segundos_desde"])
             aguardar_minutos = (restante + 59) // 60
             if event_id:
@@ -599,6 +629,7 @@ def processar_validacao_qr(token, event_id=None):
         aulas_atraso = None
         fora_periodo = False
         if tipo == "ENTRADA":
+            # Entradas após o horário escolar recebem atraso calculado em períodos de aula.
             agora = datetime.now()
             minutos_do_dia = agora.hour * 60 + agora.minute
             if minutos_do_dia > 7 * 60 + 45:
@@ -636,7 +667,7 @@ def processar_validacao_qr(token, event_id=None):
 
 @app.route("/api/validar", methods=["POST"])
 def api_validar():
-    """Recebe o token lido pelo scanner e decide: autoriza ou nega."""
+    """Recebe o token da interface de leitura e processa o acesso."""
     dados = request.get_json(silent=True) or {}
     token = str(dados.get("token", "")).strip()
     return processar_validacao_qr(token)
@@ -644,7 +675,7 @@ def api_validar():
 
 @app.route("/api/acesso", methods=["GET", "POST"])
 def api_acesso():
-    """Valida leituras do Arduino, aceitando QR e ID por query string ou JSON."""
+    """Valida leituras do Arduino e devolve o resultado no formato do dispositivo."""
     dados = request.get_json(silent=True) or {}
     token = str(dados.get("codigo") or request.args.get("codigo") or "").strip()
     event_id = str(dados.get("evento_id") or request.args.get("evento_id") or "").strip()
@@ -665,6 +696,7 @@ def api_acesso():
 @app.route("/api/registros/<int:registro_id>/justificativa", methods=["POST"])
 @login_required
 def api_registro_justificativa(registro_id):
+    """Salva uma justificativa válida para uma tentativa bloqueada."""
     dados = request.get_json(silent=True) or {}
     justificativa = str(dados.get("justificativa", "")).strip()
     if not justificativa:
@@ -695,6 +727,7 @@ def api_registro_justificativa(registro_id):
 @app.route("/api/registros")
 @login_required
 def api_registros():
+    """Fornece os registros recentes formatados para a interface administrativa."""
     return jsonify(query(
         "SELECT a.nome, a.turma, r.tipo, r.metodo, r.status, r.justificativa, "
         "CAST(CEIL(r.minutos_atraso / 45.0) AS UNSIGNED) AS aulas_atraso, "

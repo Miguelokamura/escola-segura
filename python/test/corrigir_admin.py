@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Redefine a senha do admin gravando um hash válido no banco."""
+# Ferramenta administrativa interativa; a senha não é exibida no terminal.
 from getpass import getpass
 
 import mysql.connector
@@ -14,6 +15,7 @@ if not USUARIO or not SENHA_NOVA:
 db = mysql.connector.connect(**DB_CONFIG)
 cur = db.cursor()
 
+# Persiste o hash e cria o registro caso o usuário ainda não exista.
 hash_novo = generate_password_hash(SENHA_NOVA)
 try:
     cur.execute("UPDATE administradores SET senha_hash=%s WHERE usuario=%s",

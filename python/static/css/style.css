@@ -1,3 +1,4 @@
+/* Base tipográfica e elementos comuns da interface. */
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
   color: #1d1d1b;
@@ -15,6 +16,7 @@ body { min-width: 320px; margin: 0; }
 button, input, select { font: inherit; }
 a { color: inherit; }
 
+/* Navegação, conteúdo principal e componentes reutilizados. */
 .topbar {
   position: sticky;
   z-index: 5;
@@ -63,6 +65,7 @@ button:disabled { opacity: .65; cursor: wait; }
 .mini { min-height: 36px; padding: 7px 10px; font-size: .83rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; }
 
+/* Cartões de resumo e campos dos formulários. */
 .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; margin: 20px 0 38px; }
 .stat { display: grid; align-content: start; gap: 8px; border-top: 4px solid #6b7280; color: #334155; text-decoration: none; transition: box-shadow .15s ease, transform .15s ease; }
 .stat:hover { box-shadow: 0 8px 20px #00000014; transform: translateY(-2px); }
@@ -98,6 +101,7 @@ button:disabled { opacity: .65; cursor: wait; }
 .list-heading p, .page-title-row p { margin: 0; color: #64748b; }
 .search-input { width: min(100%, 360px); }
 
+/* Tabelas, filtros e estados visuais dos registros. */
 .table-wrap { width: 100%; overflow-x: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 3px 12px #0000000a; }
 table { width: 100%; min-width: 650px; border-collapse: collapse; }
 th, td { padding: 13px 14px; border-bottom: 1px solid #edf0f3; text-align: left; vertical-align: middle; }
@@ -123,6 +127,7 @@ tbody tr:hover td { background: #fff7f7; }
 .laranja { color: #c45a00; }
 .vermelho, .erro { color: #e30613; }
 .mensagem { color: #0f766e; }
+/* Leitor de QR, retorno da leitura e formulário de justificativa. */
 .scanner-box { width: min(100%, 760px); }
 .scanner-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 22px; align-items: stretch; }
 .scanner-layout .scanner-box { width: auto; max-width: none; margin: 0; text-align: left; }
@@ -153,6 +158,7 @@ tbody tr:hover td { background: #fff7f7; }
 .atraso-bg { background: #e98200; }
 .oculto { display: none; }
 
+/* Ajustes de navegação, formulários e cartões para telas menores. */
 @media (max-width: 900px) {
   .topbar { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px 24px; }
   .nav-links { gap: 4px; }
@@ -190,6 +196,7 @@ tbody tr:hover td { background: #fff7f7; }
   .card-hint { font-size: .75rem !important; }
 }
 /* Temas sincronizados entre React e Python. */
+/* Tokens de cor e componentes que acompanham os temas claro e escuro. */
 :root, [data-theme="claro"] {
   color-scheme: light;
   --fundo: #f1f6f9;
@@ -265,6 +272,7 @@ tbody tr:hover td, tr:hover td { background: var(--realce-linha); }
 .login-theme-toggle { position: absolute; top: 20px; right: 24px; color: var(--texto); background: var(--superficie); border-color: var(--borda); box-shadow: var(--sombra); }
 .login-theme-toggle:hover { background: var(--superficie-suave); }
 .scanner-box #camera, .camera { background: #080d14; }
+/* Layout de autenticação e preferências de movimento e interação. */
 @media (hover: hover) and (pointer: fine) {
   .card { transition: transform .18s ease, box-shadow .18s ease, background-color .2s ease, border-color .2s ease; }
   .card:hover { transform: translateY(-3px); box-shadow: var(--sombra-hover); }
@@ -524,6 +532,7 @@ button:hover:not(:disabled) { background: #5d0000; }
 [data-theme="escuro"] .azul { color: #8bb8ff; }
 th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; background: var(--cabecalho-tabela); }
 
+/* Estrutura do painel administrativo e seus cartões de resumo. */
 .app-header {
   position: fixed;
   z-index: 30;
@@ -612,6 +621,7 @@ th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; bac
   background: var(--fundo);
 }
 
+/* Resumo dos acessos, alertas e atalhos do painel. */
 .dashboard-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
 .dashboard-heading h1 { margin: 0 0 4px; color: var(--vinho-escuro); font-size: clamp(1.55rem, 2.4vw, 2rem); }
 .dashboard-heading p { margin: 0; color: var(--texto-secundario); font-size: .9rem; }
@@ -722,6 +732,7 @@ th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; bac
 .quick-action > span { display: grid; width: 56px; height: 56px; flex: 0 0 56px; place-items: center; color: #fff; background: var(--vinho); border-radius: 9px; font-size: 1.8rem; }
 .quick-action strong { font-size: .78rem; }
 
+/* Apresentação em duas colunas do formulário de entrada. */
 .login-theme-toggle { position: fixed; z-index: 40; top: 14px; right: 14px; color: var(--vinho-escuro); background: var(--superficie); border-color: var(--borda); box-shadow: var(--sombra); }
 .login-main.login-page, .page-content.login-page { display: block; min-height: 100vh; padding: 0; }
 .login-layout { display: grid; width: 100%; min-height: 100vh; grid-template-columns: minmax(210px, 22%) minmax(0, 1fr); align-items: stretch; gap: 0; }
@@ -792,6 +803,7 @@ th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; bac
   .page-content { padding-inline: 9px; }
   .access-card .table-wrap { margin-inline: -3px; }
 }
+/* Formulários e resumos específicos da área docente. */
 .teacher-form { display: grid; gap: 16px; }
 .teacher-form small { color: var(--texto-secundario); }
 .teacher-classes { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0; padding: 14px; border: 1px solid var(--borda); border-radius: 10px; }
@@ -809,11 +821,14 @@ th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; bac
 .teacher-summary .card { display: grid; gap: 8px; margin: 0; }
 .teacher-summary span { color: var(--texto-secundario); font-size: .9rem; }
 .teacher-summary strong { color: var(--texto); font-size: 1.8rem; }
+/* Ajusta navegação e cartões de presença em dispositivos móveis. */
 @media (max-width: 620px) {
   .teacher-nav { grid-auto-flow: column; grid-auto-columns: minmax(72px, 1fr); grid-template-columns: none; overflow-x: auto; }
   .teacher-summary { grid-template-columns: 1fr; gap: 9px; }
   .teacher-filter { align-self: stretch; justify-content: space-between; }
 }
+/* Menu lateral expansível em telas médias e grandes. */
+/* Sidebar que se expande ao passar o mouse ou receber foco do teclado. */
 @media (min-width: 621px) {
   .app-sidebar {
     width: 76px;

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Filtros e tabelas de entradas/saídas são atualizados pela API. #}
 <div class="page-title-row"><div><h1>Histórico de Acessos</h1><p>Atualiza automaticamente a cada 10 segundos.</p></div><button class="button-secondary" onclick="carregar()">Atualizar</button></div>
 <section class="card filters-card" aria-label="Filtros dos registros">
   <label>Tipo de acesso<select id="filtro-tipo"><option value="TODOS">Entradas e saídas</option><option value="ENTRADA">Somente entradas</option><option value="SAIDA">Somente saídas</option></select></label>
@@ -13,6 +14,7 @@
 </table></div></section></div>
 {% endblock %}
 {% block scripts %}
+{# Restaura os filtros da URL e agenda a atualização periódica do histórico. #}
 <script src="/static/js/app.js"></script>
 <script>
 document.getElementById("filtro-tipo").value = {{ tipo|tojson }};

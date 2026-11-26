@@ -1,11 +1,16 @@
+# Serviço web público que hospeda a API Flask no Render.
 services:
   - type: web
     name: escola-segura-flask-api
     runtime: python
+    # O diretório python contém requirements.txt e o ponto de entrada app.py.
     rootDir: python
+    # Instala dependências e inicia o servidor WSGI na porta fornecida pelo Render.
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT app:app
+    # Endpoint usado pelo Render para verificar se o processo continua saudável.
     healthCheckPath: /ping
+    # Valores de ambiente usados pela aplicação durante build e execução.
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.2

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Formulário de cadastro/edição e área de retorno da API. #}
 <h1>Gestão de Alunos</h1>
 <div class="card form-card">
   <div class="form-heading">
@@ -70,6 +71,7 @@
     <button class="button-secondary" type="button" id="btn-cancelar" hidden>Cancelar</button></div>
   </form>
 </div>
+{# Campo de busca e tabela preenchidos pelo JavaScript da página. #}
 <section class="list-heading"><div><h2>Alunos cadastrados</h2><p id="contagem-alunos"></p></div>
 <input class="search-input" id="busca-alunos" type="search" placeholder="Buscar por nome ou RM" aria-label="Buscar aluno por nome ou RM"></section>
 <div class="table-wrap"><table id="tabela-alunos" class="students-table">
@@ -78,6 +80,7 @@
 </table></div>
 {% endblock %}
 {% block scripts %}
+{# Inicializa a interface de alunos depois de carregar o script compartilhado. #}
 <script src="/static/js/app.js"></script>
 <script>carregarAlunos();</script>
 {% endblock %}

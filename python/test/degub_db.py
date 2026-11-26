@@ -1,10 +1,11 @@
-# debug_db.py — mostra onde o sistema está conectando e o que há lá
+# Diagnóstico manual: mostra o servidor, as tabelas e os alunos da conexão ativa.
 import mysql.connector
 from config import DB_CONFIG
 
 db = mysql.connector.connect(**DB_CONFIG)
 cur = db.cursor()
 
+# Confere a identidade do banco para facilitar a verificação de ambiente.
 cur.execute("SELECT DATABASE(), USER(), @@hostname, @@port")
 info = cur.fetchone()
 print("Banco conectado      :", info[0])
@@ -13,6 +14,7 @@ print("Servidor (hostname)  :", info[2])
 print("Porta                :", info[3])
 print("-" * 50)
 
+# Lista as tabelas e alguns dados básicos disponíveis.
 cur.execute("SHOW TABLES")
 print("Tabelas:", [t[0] for t in cur.fetchall()])
 print("-" * 50)

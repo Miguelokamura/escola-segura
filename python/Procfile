@@ -1,1 +1,2 @@
+# Processo web executado pela plataforma com a porta fornecida pelo ambiente.
 web: gunicorn --bind 0.0.0.0:$PORT app:app

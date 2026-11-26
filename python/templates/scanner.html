@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Área de câmera e painel com o resultado da última leitura. #}
 <h1>📷 Controle de Acesso</h1>
 <div class="scanner-layout">
   <section class="card scanner-box">
@@ -29,6 +30,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{# Controla acesso à câmera, valida QR Codes e registra justificativas. #}
 <script>
 const res = document.getElementById("resultado");
 const video = document.getElementById("camera");
@@ -38,6 +40,7 @@ let aguardandoJustificativa = false;
 let registroJustificativa = null;
 const formularioJustificativa = document.getElementById("justificativa-form");
 
+// Atualiza os dados visíveis, estado da justificativa e sinal sonoro do resultado.
 function mostrar(r) {
   const status = r.status || (r.ok ? "AUTORIZADO" : "NEGADO");
   const aluno = r.aluno || {};
@@ -66,6 +69,7 @@ function mostrar(r) {
   setTimeout(() => res.classList.add("oculto"), 4000);
 }
 
+// Envia à API o token encontrado pelo leitor e evita processar leituras concorrentes.
 async function validar(texto) {
   if (processando) return;
   processando = true;
@@ -87,6 +91,7 @@ async function validar(texto) {
   }
 }
 
+// Persiste a justificativa associada ao registro bloqueado.
 formularioJustificativa.addEventListener("submit", async e => {
   e.preventDefault();
   const botao = document.getElementById("justificativa-enviar");
@@ -110,6 +115,7 @@ formularioJustificativa.addEventListener("submit", async e => {
   } finally { botao.disabled = false; }
 });
 
+// Prioriza o detector nativo; carrega um leitor alternativo quando necessário.
 async function iniciarScanner() {
   if (!navigator.mediaDevices?.getUserMedia) {
     statusEl.textContent = "O navegador bloqueou a câmera. Abra o sistema em localhost ou por HTTPS e permita o acesso à câmera.";

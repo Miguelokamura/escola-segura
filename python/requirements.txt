@@ -1,6 +1,9 @@
+# Framework HTTP e suporte a chamadas entre origens configuradas.
 Flask>=3.0,<4.0
 Flask-Cors>=5.0,<6.0
+# Servidor de produção e conector do banco de dados MySQL.
 gunicorn>=23.0,<24.0
 mysql-connector-python>=9.0,<10.0
+# Carregamento de variáveis de ambiente e geração de imagens QR.
 python-dotenv>=1.0,<2.0
 qrcode[pil]>=7.4,<8.0

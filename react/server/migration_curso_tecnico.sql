@@ -1,4 +1,4 @@
--- Execute uma vez no banco existente para armazenar o curso técnico do aluno.
+-- Migração pontual: adiciona o curso técnico aos alunos existentes.
 USE escola_segura;
 
 ALTER TABLE alunos

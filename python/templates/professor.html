@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Indicadores e tabela de presença da turma acessível ao professor. #}
 <div class="dashboard-heading">
   <div><h1>{{ turma_selecionada or "Minhas turmas" }}</h1><p>Olá, {{ professor.nome }}. Presença atualizada automaticamente.</p></div>
 </div>
@@ -18,5 +19,6 @@
 </section>
 {% endblock %}
 {% block scripts %}
+{# O script consulta a API periodicamente para manter as presenças atualizadas. #}
 <script src="/static/js/professor.js"></script>
 {% endblock %}

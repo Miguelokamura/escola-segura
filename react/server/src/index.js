@@ -29,6 +29,7 @@ const app = express();
 const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .split(",").map(origin => origin.trim()).filter(Boolean);
 app.set("trust proxy", 1);
+// CORS permite apenas origens configuradas e mantém os cookies da sessão.
 app.use(cors({ origin: corsOrigins, credentials: true }));
 const sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret) throw new Error("Defina SESSION_SECRET no ambiente da API Express.");
@@ -45,6 +46,7 @@ app.use(express.json());
 const production = process.env.NODE_ENV === "production";
 app.use(session({ secret: sessionSecret, resave: false, saveUninitialized: false, cookie: { httpOnly: true, sameSite: production ? "none" : "lax", secure: production } }));
 
+// Middlewares de autorização distinguem sessão administrativa, professor e chave móvel.
 // A interface usa sessão de administrador; integrações móveis podem usar a chave
 // dedicada, enquanto os endpoints de professor exigem sempre o perfil do professor.
 const protegido = (req, res, next) => {
@@ -68,6 +70,7 @@ const professorProtegido = async (req, res, next) => {
   } catch (error) { return next(error); }
 };
 const hoje = () => new Date().toISOString().slice(0, 10);
+// Gera hashes modernos PBKDF2 para novas senhas e evita armazenar texto puro.
 const hashSenha = senha => {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.pbkdf2Sync(senha, salt, 600000, 32, "sha256").toString("hex");
@@ -91,6 +94,7 @@ async function senhaConfere(senha, hashArmazenado) {
   return esperado.length === calculado.length && crypto.timingSafeEqual(esperado, calculado);
 }
 
+// Sessão e autenticação: consulta o perfil atual e cria ou encerra sessões.
 app.get("/api/session", (req, res) => {
   const user = req.session.professor
     ? { role: "professor", username: req.session.professor.usuario, name: req.session.professor.nome }
@@ -128,6 +132,7 @@ app.post("/api/logout", (req, res) => req.session.destroy(error => {
   return res.json({ ok: true });
 }));
 
+// Administração de professores: lista, vincula turmas e altera o status do perfil.
 app.get("/api/professores/turmas", protegido, async (req, res, next) => {
   try {
     const [rows] = await pool.query("SELECT DISTINCT turma FROM alunos WHERE turma IS NOT NULL AND TRIM(turma)<>'' ORDER BY turma");
@@ -278,6 +283,7 @@ app.post("/api/professores/:id/toggle", protegido, async (req, res, next) => {
     });
   } catch (e) { next(e); }
 });
+// Presença docente: limita as consultas às turmas vinculadas ao usuário.
 app.get("/api/professor/presencas", professorProtegido, async (req, res, next) => {
   try {
     const [turmas] = await pool.execute(
@@ -331,8 +337,10 @@ app.get("/api/professor/turmas", professorProtegido, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Indicadores consolidados e recentes usados pelo painel administrativo.
 app.get("/api/dashboard", protegido, async (req, res, next) => { try { const data = hoje(); const [[total], [entradas], [saidas], [negados], [atrasos], ultimos] = await Promise.all([pool.query("SELECT COUNT(*) c FROM alunos"), pool.execute("SELECT COUNT(*) c FROM registros WHERE tipo='ENTRADA' AND DATE(data_hora)=?", [data]), pool.execute("SELECT COUNT(*) c FROM registros WHERE tipo='SAIDA' AND DATE(data_hora)=?", [data]), pool.execute("SELECT COUNT(*) c FROM registros WHERE status='NEGADO' AND DATE(data_hora)=?", [data]), pool.execute("SELECT COUNT(*) c FROM registros WHERE status='ATRASADO' AND DATE(data_hora)=?", [data]), pool.query("SELECT r.tipo, r.status, a.nome, DATE_FORMAT(r.data_hora, '%d/%m %H:%i') dh FROM registros r JOIN alunos a ON a.id=r.aluno_id ORDER BY r.data_hora DESC LIMIT 10")]); res.json({ stats: { total_alunos: total[0].c, entradas_hoje: entradas[0].c, saidas_hoje: saidas[0].c, negados_hoje: negados[0].c, atrasos_hoje: atrasos[0].c }, ultimos }); } catch (e) { next(e); } });
 
+// Validação compartilhada dos dados obrigatórios e dos limites do cadastro escolar.
 function validarAluno(d = {}) {
   const campos = ["nome", "matricula", "turma", "responsavel", "telefone"];
   const limites = [120, 30, 60, 120, 20];
@@ -352,6 +360,7 @@ function validarAluno(d = {}) {
   if (!medioTecnico && aluno.curso_tecnico) return [null, "Curso técnico disponível apenas no 2º e 3º ano do Ensino Médio."];
   return [aluno];
 }
+// CRUD de alunos e emissão da imagem PNG do QR Code associado.
 app.get("/api/alunos", protegido, async (req, res, next) => { try { const [rows] = await pool.query("SELECT * FROM alunos ORDER BY nome"); res.json(rows); } catch (e) { next(e); } });
 app.post("/api/alunos", protegido, async (req, res, next) => { try { const [aluno, erro] = validarAluno(req.body); if (erro) return res.status(400).json({ ok: false, msg: erro }); await pool.execute("INSERT INTO alunos (nome, matricula, turma, curso_tecnico, responsavel, telefone, qr_token) VALUES (?, ?, ?, ?, ?, ?, ?)", [aluno.nome, aluno.matricula, aluno.turma, aluno.curso_tecnico || null, aluno.responsavel, aluno.telefone, crypto.randomUUID().replaceAll("-", "")]); res.status(201).json({ ok: true, msg: "Aluno cadastrado!" }); } catch (e) { next(e); } });
 app.put("/api/alunos/:id", protegido, async (req, res, next) => { try { const [aluno, erro] = validarAluno(req.body); if (erro) return res.status(400).json({ ok: false, msg: erro }); await pool.execute("UPDATE alunos SET nome=?, matricula=?, turma=?, curso_tecnico=?, responsavel=?, telefone=?, ativo=? WHERE id=?", [aluno.nome, aluno.matricula, aluno.turma, aluno.curso_tecnico || null, aluno.responsavel, aluno.telefone, req.body.ativo !== false, req.params.id]); res.json({ ok: true, msg: "Aluno atualizado." }); } catch (e) { next(e); } });
@@ -435,6 +444,7 @@ app.post("/api/validar", async (req, res, next) => {
     conexao?.release();
   }
 });
+// Histórico limitado aos últimos acessos e justificativa de bloqueios de intervalo.
 app.get("/api/registros", protegido, async (req, res, next) => { try { const [rows] = await pool.query("SELECT a.nome, a.turma, r.tipo, r.metodo, r.status, r.justificativa, CAST(CEIL(r.minutos_atraso / 45.0) AS UNSIGNED) aulas_atraso, DATE_FORMAT(r.data_hora, '%d/%m/%Y %H:%i:%s') data_hora FROM registros r JOIN alunos a ON a.id=r.aluno_id ORDER BY r.data_hora DESC LIMIT 300"); res.json(rows); } catch (e) { next(e); } });
 app.post("/api/registros/:id/justificativa", protegido, async (req, res, next) => {
   try {
@@ -449,6 +459,7 @@ app.post("/api/registros/:id/justificativa", protegido, async (req, res, next) =
     res.json({ ok: true, msg: "Justificativa registrada." });
   } catch (e) { next(e); }
 });
+// Tratamento final de exceções convertido em respostas JSON consistentes.
 app.use((err, req, res, next) => { console.error(err); if (err.code === "ER_DUP_ENTRY") return res.status(409).json({ ok: false, msg: /professores\.usuario/i.test(err.sqlMessage || "") ? "Já existe um professor com esse usuário." : "Matrícula já existe." }); if (["ER_BAD_FIELD_ERROR", "ER_DATA_TOO_LONG"].includes(err.code)) return res.status(500).json({ ok: false, msg: "Banco desatualizado. Execute migration_curso_tecnico.sql e tente novamente." }); res.status(500).json({ ok: false, msg: "Erro interno do servidor." }); });
 const porta = Number(process.env.PORT || 3001);
 app.listen(porta, "0.0.0.0", () => console.log(`API disponível em http://localhost:${porta} e na rede local pela porta ${porta}`));

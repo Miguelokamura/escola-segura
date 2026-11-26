@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  {# Metadados comuns, estilos e restauração imediata do tema salvo. #}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EscolaSegura</title>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/tema-safe.css">
   <script>document.documentElement.dataset.theme = localStorage.getItem("escola-segura-tema") || "claro";</script>
 </head>
 <body>
+  {# Cabeçalho e navegação mudam conforme o perfil autenticado. #}
   {% if session.get('admin') or session.get('professor') %}
   <header class="app-header">
     <a class="app-brand" href="/" aria-label="S.A.F.E School — página inicial">
@@ -38,8 +41,10 @@
   {% else %}
   <button class="theme-toggle login-theme-toggle" id="alternar-tema" type="button">☾ Escuro</button>
   {% endif %}
+  {# Cada página injeta seu conteúdo e scripts nos blocos correspondentes. #}
   <main class="page-content{% if request.endpoint == 'login' %} login-page{% endif %}">{% block conteudo %}{% endblock %}</main>
   {% block scripts %}{% endblock %}
+  {# Alterna e persiste o tema escolhido sem depender de bibliotecas externas. #}
   <script>
     const botaoTema = document.getElementById("alternar-tema");
     function atualizarBotaoTema() {

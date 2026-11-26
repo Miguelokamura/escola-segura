@@ -1,6 +1,8 @@
 {
+  // Identificador do formato usado pelo VS Code para as tarefas.
   "version": "2.0.0",
   "tasks": [
+    // Executa a aplicação Flask original em segundo plano.
     {
       "label": "Python: iniciar Flask",
       "type": "shell",
@@ -10,6 +12,7 @@
       "isBackground": true,
       "problemMatcher": []
     },
+    // Executa o servidor Express em segundo plano.
     {
       "label": "React: iniciar API",
       "type": "shell",
@@ -19,6 +22,7 @@
       "isBackground": true,
       "problemMatcher": []
     },
+    // Executa o cliente React/Vite em segundo plano.
     {
       "label": "React: iniciar interface",
       "type": "shell",
@@ -28,6 +32,7 @@
       "isBackground": true,
       "problemMatcher": []
     },
+    // Executa o aplicativo móvel Expo em segundo plano.
     {
       "label": "Expo: iniciar app no celular",
       "type": "shell",

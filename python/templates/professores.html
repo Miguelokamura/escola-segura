@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Formulário de criação/edição e seleção de turmas autorizadas. #}
 <h1>Cadastro de Professores</h1>
 <section class="card form-card" id="form-professor">
   <div class="form-heading">
@@ -29,6 +30,7 @@
     </div>
   </form>
 </section>
+{# Relação de perfis cadastrados com ações de edição e estado. #}
 <section class="card teacher-list">
   <div class="list-heading"><div><h2>Professores cadastrados</h2><p>{{ professores|length }} professor(es)</p></div></div>
   <div class="table-wrap"><table>

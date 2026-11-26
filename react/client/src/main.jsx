@@ -14,6 +14,7 @@ import { BrowserQRCodeReader } from "@zxing/browser";
 import "./styles.css";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+// Função central de comunicação: mantém sessão, valida JSON e normaliza erros da API.
 // Mantém cookies de sessão e transforma respostas inválidas/erros HTTP em mensagens
 // que as telas podem exibir sem repetir o tratamento em cada operação.
 const api = async (url, options = {}) => {
@@ -36,6 +37,7 @@ const api = async (url, options = {}) => {
   return data;
 };
 
+// Estrutura principal das páginas protegidas: cabeçalho, menu e área de conteúdo.
 function Layout({ children, user }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -86,6 +88,7 @@ function Layout({ children, user }) {
   );
 }
 
+// Tela de autenticação compartilhada entre perfis administrativo e docente.
 function Login({ setAutenticado }) {
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
@@ -139,6 +142,7 @@ function Login({ setAutenticado }) {
 
 const classeStatus = status => status === "AUTORIZADO" ? "verde" : status === "ATRASADO" ? "laranja" : "vermelho";
 
+// Painel administrativo com indicadores e atividade recente atualizados periodicamente.
 function Dashboard() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
@@ -233,6 +237,7 @@ const cursosTecnicosSenai = [
   "Refrigeração e Climatização", "Saneamento", "Segurança do Trabalho", "Soldagem",
   "Sistemas de Energia Renovável", "Telecomunicações", "Têxtil", "Vestuário",
 ];
+// Cadastro, edição, ativação e exclusão de alunos.
 function Alunos() {
   const [alunos, setAlunos] = useState([]);
   const [form, setForm] = useState(vazio);
@@ -351,6 +356,7 @@ function Alunos() {
   );
 }
 
+// Gestão de perfis docentes e das turmas que cada professor acompanha.
 function Professores() {
   const [nome, setNome] = useState("");
   const [usuario, setUsuario] = useState("");
@@ -467,6 +473,7 @@ function Professores() {
   </>;
 }
 
+// Consulta periodicamente a presença dos alunos nas turmas do professor.
 function PresencaProfessor() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
@@ -526,6 +533,7 @@ function PresencaProfessor() {
   </>;
 }
 
+// Lê QR Codes pela câmera, valida cada passagem e permite justificativas.
 function Scanner() {
   const video = useRef(null);
   const reader = useRef(null);
@@ -613,6 +621,7 @@ function Scanner() {
   </>;
 }
 
+// Renderiza uma tabela reutilizável para entradas ou saídas.
 function TabelaRegistros({ titulo, registros }) {
   return (
     <section className="records-section">
@@ -629,6 +638,7 @@ function TabelaRegistros({ titulo, registros }) {
   );
 }
 
+// Histórico filtrável por tipo de movimento e situação do acesso.
 function Registros() {
   const [registros, setRegistros] = useState([]);
   const [erro, setErro] = useState("");
@@ -667,6 +677,7 @@ function Registros() {
   );
 }
 
+// Ponto central de autenticação, autorização por perfil e definição das rotas.
 function App() {
   const [autenticado, setAutenticado] = useState(null);
   const [erroSessao, setErroSessao] = useState("");

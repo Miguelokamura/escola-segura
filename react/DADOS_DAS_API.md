@@ -1,8 +1,10 @@
 # Dados das APIs: funcionamento e uso
+<!-- Documento arquitetural dos dois backends independentes e de seus fluxos. -->
 
 Data da análise: 19/11/2026
 
 ## Resumo
+<!-- Relação entre APIs, consumidores e banco MySQL compartilhado. -->
 
 O repositório mantém dois backends independentes que acessam o banco MySQL:
 
@@ -14,6 +16,7 @@ O repositório mantém dois backends independentes que acessam o banco MySQL:
 As APIs não são um proxy uma da outra. Cada uma tem suas próprias rotas, autenticação e implementação das regras de negócio. Elas podem acessar o mesmo banco, mas precisam ter configurações compatíveis e o esquema MySQL deve conter as tabelas e colunas usadas por ambas.
 
 ## Como a API Express é aplicada
+<!-- Configuração e rotas utilizadas pela aplicação React/Expo. -->
 
 ### Interface web React
 
@@ -57,6 +60,7 @@ As rotas abaixo são montadas sob o prefixo `/api`:
 O middleware `protegido` aceita sessão de administrador ou a chave móvel configurada. As rotas de professor usam `professorProtegido`, que verifica se o perfil está ativo. A validação de aluno também checa limites de campos, turma/sala e curso técnico.
 
 ## Como a API Flask é aplicada
+<!-- Rotas, páginas e autenticação da aplicação Flask original. -->
 
 O backend Flask em `python/app.py` serve tanto páginas HTML quanto endpoints JSON. Os templates usam os arquivos estáticos em `python/static`; seus scripts chamam as rotas do mesmo servidor, sem proxy entre aplicações.
 
@@ -79,6 +83,7 @@ O login cria uma sessão Flask. As páginas administrativas e a maioria dos endp
 As páginas HTML `/login`, `/`, `/alunos`, `/scanner`, `/registros`, `/professores` e `/professor` são renderizadas pelo Flask; não são endpoints da API Express.
 
 ## Fluxos principais
+<!-- Exemplos dos fluxos completos de leitura por câmera e Arduino. -->
 
 ### Leitura de QR Code pela interface web
 
@@ -99,6 +104,7 @@ O app Expo usa o mesmo endpoint Express. A versão Flask tem outro endpoint de v
 Na implantação descrita em `cloud/DEPLOY.md`, o Render hospeda o Flask. O React/Express continua sendo um serviço diferente.
 
 ## Banco e configuração
+<!-- Separação dos arquivos de ambiente e das regras de conexão dos backends. -->
 
 Ambos os backends leem parâmetros de conexão MySQL do ambiente, mas com arquivos de exemplo separados:
 
@@ -110,6 +116,7 @@ Ambos os backends leem parâmetros de conexão MySQL do ambiente, mas com arquiv
 Os dois backends devem apontar para o banco correto. Não coloque senhas, chaves de sessão ou certificados nos arquivos versionados; use os arquivos `.env` locais ignorados pelo Git ou o gerenciador de variáveis/segredos do serviço.
 
 ## Autenticação, erros e observações operacionais
+<!-- Segurança, autorização e cuidados operacionais das integrações. -->
 
 - O Express usa sessões HTTP com cookie e exige `SESSION_SECRET`. Para produção, sua configuração de cookie depende de `NODE_ENV`; CORS é limitado às origens informadas em `CORS_ORIGINS`.
 - O Express usa `DB_SSL_CA` ou `DB_SSL_CA_B64` para validar o certificado MySQL quando configurado. O Flask também aceita certificado CA e define timeout de conexão.
@@ -120,6 +127,7 @@ Os dois backends devem apontar para o banco correto. Não coloque senhas, chaves
 - Problemas de conexão com o MySQL podem fazer rotas de negócio falharem mesmo quando o processo HTTP está ativo. `/ping` verifica o Flask, mas não garante por si só que o banco ou todas as consultas estejam funcionando.
 
 ## Iniciar localmente
+<!-- Comandos essenciais para subir os serviços locais. -->
 
 Na pasta `react`, instale as dependências e execute a API Express e o cliente em terminais separados:
 

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Indicadores do dia e atalho para o histórico completo. #}
 <div class="dashboard-heading">
   <div><h1>Olá, Admin!</h1><p>Confira o resumo das atividades da escola hoje.</p></div>
   <a class="dashboard-all-link" href="/registros">Ver todos os registros <span aria-hidden="true">→</span></a>
 </div>
 <div class="dashboard-layout">
+  {# Atividade recente e alertas ficam ao lado das ações frequentes. #}
   <section class="dashboard-main" aria-label="Resumo da escola">
     <div class="grid-stats">
       <a class="card stat" href="/alunos"><span class="stat-icon" aria-hidden="true">♧</span><span>Alunos cadastrados</span><b>{{ stats.total_alunos }}</b><span class="card-hint">Ver detalhes →</span></a>

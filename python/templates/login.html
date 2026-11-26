@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block conteudo %}
+{# Apresentação dos benefícios e formulário de autenticação. #}
 <div class="login-layout">
   <section class="login-copy">
     <h1>Mais segurança para nossa escola</h1>
@@ -16,6 +17,7 @@
     </div>
     <h2>Acesse sua conta</h2>
     {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+    {# Credenciais são enviadas ao endpoint de login por POST. #}
     <form method="POST">
       <label for="login-usuario">Usuário</label>
       <input id="login-usuario" name="usuario" placeholder="Digite seu usuário" autocomplete="username" required>

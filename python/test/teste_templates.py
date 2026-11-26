@@ -1,10 +1,11 @@
-# teste_templates.py — pode apagar depois
+# Verifica manualmente quais modelos o Flask consegue localizar.
 import os
 from flask import Flask
 
 app = Flask(__name__)
 
 pasta = os.path.join(app.root_path, "templates")
+# Exibe o caminho de busca antes de testar os modelos esperados.
 print("O Flask procura templates em:", pasta)
 print("Essa pasta existe?", "SIM ✅" if os.path.exists(pasta) else "NÃO ❌")
 print("-" * 60)
