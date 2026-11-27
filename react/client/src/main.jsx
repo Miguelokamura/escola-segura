@@ -477,6 +477,8 @@ function Professores() {
 function PresencaProfessor() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
+  const [erroConfirmacao, setErroConfirmacao] = useState("");
+  const [alunoConfirmando, setAlunoConfirmando] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const turma = searchParams.get("turma") || "";
   const carregar = useCallback(async () => {
@@ -498,25 +500,53 @@ function PresencaProfessor() {
     }
   }, [dados, setSearchParams, turma]);
 
+  async function definirPresenca(aluno, status) {
+    if (!dados?.dia_escolar || alunoConfirmando || aluno.presenca_status === status) return;
+    if (status === "PRESENTE" && aluno.tipo !== "ENTRADA") return;
+    setAlunoConfirmando(aluno.id);
+    setErroConfirmacao("");
+    try {
+      const resultado = await api(`/professor/alunos/${aluno.id}/presenca`, {
+        method: "POST",
+        body: JSON.stringify({ turma: aluno.turma, status }),
+      });
+      setDados(atual => ({
+        ...atual,
+        alunos: atual.alunos.map(item => item.id === aluno.id ? {
+          ...item,
+          presenca_status: resultado.presenca.status,
+          presencas_ano: resultado.presenca.presencas_ano,
+          faltas_ano: resultado.presenca.faltas_ano,
+        } : item),
+      }));
+    } catch (error) {
+      setErroConfirmacao(error.message);
+    } finally {
+      setAlunoConfirmando(null);
+    }
+  }
+
   if (erro) return <section className="card"><h1>Não foi possível carregar as presenças</h1><p role="alert">{erro}</p><button onClick={carregar}>Tentar novamente</button></section>;
   if (!dados) return <p role="status">Carregando presenças…</p>;
 
   const alunos = dados.alunos;
-  const presentes = alunos.filter(aluno => aluno.tipo === "ENTRADA");
-  const atrasados = alunos.filter(aluno => aluno.status_entrada === "ATRASADO");
+  const presencasSala = alunos.filter(aluno => aluno.presenca_status === "PRESENTE").length;
+  const faltasSala = alunos.filter(aluno => aluno.presenca_status === "FALTOU").length;
+  const pendentesSala = alunos.filter(aluno => !aluno.presenca_status).length;
   return <>
     <div className="dashboard-heading">
       <div><h1>{turma || "Minhas turmas"}</h1><p>Presença dos alunos atualizada automaticamente.</p></div>
     </div>
     <div className="teacher-summary">
-      <section className="card"><span>Presentes</span><strong>{presentes.length}</strong></section>
-      <section className="card"><span>Chegaram atrasados</span><strong>{atrasados.length}</strong></section>
-      <section className="card"><span>Sem entrada registrada</span><strong>{alunos.filter(aluno => !aluno.status_entrada).length}</strong></section>
+      <section className="card"><span>Presentes em sala</span><strong>{presencasSala}</strong></section>
+      <section className="card"><span>Faltas registradas</span><strong>{faltasSala}</strong></section>
+      <section className="card"><span>Aguardando chamada</span><strong>{pendentesSala}</strong></section>
     </div>
     <section className="card teacher-list">
-      <div className="list-heading"><div><h2>Alunos de hoje</h2><p>{alunos.length} aluno(s) nas turmas selecionadas</p></div></div>
+      <div className="list-heading"><div><h2>Presença em sala</h2><p>Marque cada aluno como Presente ou Faltou. Para marcar Presente, a entrada precisa estar registrada.</p><p>{alunos.length} aluno(s) nas turmas selecionadas</p></div></div>
+      {erroConfirmacao && <p className="erro" role="alert">{erroConfirmacao}</p>}
       <div className="table-wrap"><table>
-        <thead><tr><th>Aluno</th><th>Turma</th><th>Presença</th><th>Entrada</th><th>Saída</th></tr></thead>
+        <thead><tr><th>Aluno</th><th>Turma</th><th>Acesso hoje</th><th>Horário de entrada</th><th>Horário de saída</th><th>Chamada de hoje</th><th>Ano (presenças / faltas)</th></tr></thead>
         <tbody>{alunos.length ? alunos.map(aluno => {
           const presente = aluno.tipo === "ENTRADA";
           const chegouAtrasado = aluno.status_entrada === "ATRASADO";
@@ -526,8 +556,13 @@ function PresencaProfessor() {
             <td className={!aluno.status_entrada ? "" : chegouAtrasado ? "laranja" : presente ? "verde" : "azul"}>{status}</td>
             <td>{aluno.data_hora_entrada || "—"}</td>
             <td>{aluno.data_hora_saida || "—"}</td>
+            <td>{!dados.dia_escolar ? "Sem aula hoje" : <div className="attendance-actions">
+              <button type="button" className="mini button-success" onClick={() => definirPresenca(aluno, "PRESENTE")} disabled={alunoConfirmando === aluno.id || Boolean(alunoConfirmando) || aluno.tipo !== "ENTRADA"} aria-pressed={aluno.presenca_status === "PRESENTE"}>{alunoConfirmando === aluno.id ? "Salvando…" : "Presente"}</button>
+              <button type="button" className="mini button-danger" onClick={() => definirPresenca(aluno, "FALTOU")} disabled={alunoConfirmando === aluno.id || Boolean(alunoConfirmando)} aria-pressed={aluno.presenca_status === "FALTOU"}>{alunoConfirmando === aluno.id ? "Salvando…" : "Faltou"}</button>
+            </div>}</td>
+            <td>{aluno.presencas_ano} / {aluno.faltas_ano}</td>
           </tr>;
-        }) : <tr><td className="empty-state" colSpan="5">Não há alunos nas turmas vinculadas.</td></tr>}</tbody>
+        }) : <tr><td className="empty-state" colSpan="7">Não há alunos nas turmas vinculadas.</td></tr>}</tbody>
       </table></div>
     </section>
   </>;

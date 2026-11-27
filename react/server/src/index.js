@@ -70,6 +70,18 @@ const professorProtegido = async (req, res, next) => {
   } catch (error) { return next(error); }
 };
 const hoje = () => new Date().toISOString().slice(0, 10);
+// Conta os dias úteis inclusivamente, considerando aulas de segunda a sexta.
+function contarDiasLetivos(inicio, fim) {
+  const dia = new Date(`${inicio}T00:00:00Z`);
+  const ultimoDia = new Date(`${fim}T00:00:00Z`);
+  let total = 0;
+  while (dia <= ultimoDia) {
+    const semana = dia.getUTCDay();
+    if (semana !== 0 && semana !== 6) total += 1;
+    dia.setUTCDate(dia.getUTCDate() + 1);
+  }
+  return total;
+}
 // Gera hashes modernos PBKDF2 para novas senhas e evita armazenar texto puro.
 const hashSenha = senha => {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -291,7 +303,8 @@ app.get("/api/professor/presencas", professorProtegido, async (req, res, next) =
       [req.session.professor.id]
     );
     const turmasDoProfessor = turmas.map(row => row.turma);
-    const turma = String(req.query.turma || "");
+    const turmaSolicitada = String(req.query.turma || "");
+    const turma = turmaSolicitada || turmasDoProfessor[0] || "";
     if (turma && !turmasDoProfessor.includes(turma)) {
       return res.status(403).json({ ok: false, msg: "Você não tem acesso a esta turma." });
     }
@@ -302,10 +315,13 @@ app.get("/api/professor/presencas", professorProtegido, async (req, res, next) =
       parametros.push(turma);
     }
     const [alunos] = await pool.execute(
-      "SELECT a.nome, a.matricula, a.turma, r.tipo, r.status, " +
+      "SELECT a.id, a.nome, a.matricula, a.turma, r.tipo, r.status, " +
       "entrada.status status_entrada, " +
       "DATE_FORMAT(entrada.data_hora, '%d/%m/%Y %H:%i') data_hora_entrada, " +
-      "DATE_FORMAT(saida.data_hora, '%d/%m/%Y %H:%i') data_hora_saida " +
+      "DATE_FORMAT(saida.data_hora, '%d/%m/%Y %H:%i') data_hora_saida, " +
+      "presenca.status presenca_status, " +
+      "COALESCE(historico.presencas_ano, 0) presencas_ano, " +
+      "COALESCE(historico.faltas_ano, 0) faltas_ano " +
       "FROM alunos a JOIN professor_turmas pt ON pt.turma=a.turma " +
       "LEFT JOIN registros r ON r.id=(" +
       "SELECT r2.id FROM registros r2 WHERE r2.aluno_id=a.id " +
@@ -321,10 +337,82 @@ app.get("/api/professor/presencas", professorProtegido, async (req, res, next) =
       "AND DATE(r4.data_hora)=CURDATE() AND r4.tipo='SAIDA' " +
       "AND r4.status IN ('AUTORIZADO','ATRASADO') " +
       "ORDER BY r4.data_hora DESC, r4.id DESC LIMIT 1) " +
+      "LEFT JOIN presencas_alunos presenca ON presenca.aluno_id=a.id " +
+      "AND presenca.data_presenca=CURDATE() " +
+      "LEFT JOIN (SELECT aluno_id, " +
+      "COUNT(CASE WHEN status='PRESENTE' THEN 1 END) presencas_ano, " +
+      "COUNT(CASE WHEN status='FALTOU' THEN 1 END) faltas_ano FROM presencas_alunos " +
+      "WHERE data_presenca >= MAKEDATE(YEAR(CURDATE()), 1) AND data_presenca <= CURDATE() " +
+      "GROUP BY aluno_id) historico ON historico.aluno_id=a.id " +
       "WHERE pt.professor_id=? AND a.ativo=TRUE" + filtroTurma + " ORDER BY a.turma, a.nome",
       parametros
     );
-    res.json({ turmas: turmasDoProfessor, turma: turma || null, alunos });
+    const [[periodo]] = await pool.query(
+      "SELECT DATE_FORMAT(MAKEDATE(YEAR(CURDATE()), 1), '%Y-%m-%d') inicio_ano, " +
+      "DATE_FORMAT(CURDATE(), '%Y-%m-%d') hoje, WEEKDAY(CURDATE()) dia_semana"
+    );
+    const diasLetivosAno = contarDiasLetivos(periodo.inicio_ano, periodo.hoje);
+    res.json({
+      turmas: turmasDoProfessor,
+      turma: turma || null,
+      alunos,
+      dias_letivos_ano: diasLetivosAno,
+      dia_escolar: periodo.dia_semana < 5,
+    });
+  } catch (e) { next(e); }
+});
+// Confirma a presença do aluno somente após uma entrada válida no mesmo dia.
+app.post("/api/professor/alunos/:id/presenca", professorProtegido, async (req, res, next) => {
+  try {
+    const alunoId = Number(req.params.id);
+    const turma = String(req.body?.turma || "").trim();
+    const status = String(req.body?.status || "").trim().toUpperCase();
+    if (!Number.isSafeInteger(alunoId) || alunoId < 1 || !turma || !["PRESENTE", "FALTOU"].includes(status)) {
+      return res.status(400).json({ ok: false, msg: "Aluno, turma ou chamada inválidos." });
+    }
+    const professorId = req.session.professor.id;
+    const [alunosAutorizados] = await pool.execute(
+      "SELECT a.id FROM alunos a JOIN professor_turmas pt ON pt.turma=a.turma " +
+      "WHERE a.id=? AND a.turma=? AND a.ativo=TRUE AND pt.professor_id=?",
+      [alunoId, turma, professorId]
+    );
+    if (!alunosAutorizados.length) {
+      return res.status(403).json({ ok: false, msg: "Aluno não encontrado em uma turma vinculada ao seu perfil." });
+    }
+    const [[calendario]] = await pool.query("SELECT WEEKDAY(CURDATE()) dia_semana");
+    if (calendario.dia_semana >= 5) {
+      return res.status(409).json({ ok: false, msg: "A presença em sala só pode ser confirmada de segunda a sexta." });
+    }
+    if (status === "PRESENTE") {
+      const [ultimoAcesso] = await pool.execute(
+        "SELECT tipo FROM registros WHERE aluno_id=? AND DATE(data_hora)=CURDATE() " +
+        "AND status IN ('AUTORIZADO','ATRASADO') ORDER BY data_hora DESC, id DESC LIMIT 1",
+        [alunoId]
+      );
+      if (!ultimoAcesso.length || ultimoAcesso[0].tipo !== "ENTRADA") {
+        return res.status(409).json({ ok: false, msg: "O aluno precisa ter uma entrada ativa registrada hoje para marcar presença." });
+      }
+    }
+    await pool.execute(
+      "INSERT INTO presencas_alunos (aluno_id, professor_id, turma, data_presenca, status) " +
+      "VALUES (?, ?, ?, CURDATE(), ?) ON DUPLICATE KEY UPDATE " +
+      "professor_id=VALUES(professor_id), turma=VALUES(turma), status=VALUES(status), confirmado_em=CURRENT_TIMESTAMP",
+      [alunoId, professorId, turma, status]
+    );
+    const [presencas] = await pool.execute(
+      "SELECT status " +
+      "FROM presencas_alunos WHERE aluno_id=? AND data_presenca=CURDATE()",
+      [alunoId]
+    );
+    const [[resumo]] = await pool.execute(
+      "SELECT COUNT(CASE WHEN status='PRESENTE' THEN 1 END) presencas_ano, " +
+      "COUNT(CASE WHEN status='FALTOU' THEN 1 END) faltas_ano FROM presencas_alunos WHERE aluno_id=? " +
+      "AND data_presenca >= MAKEDATE(YEAR(CURDATE()), 1) AND data_presenca <= CURDATE()",
+      [alunoId]
+    );
+    presencas[0].presencas_ano = resumo.presencas_ano;
+    presencas[0].faltas_ano = resumo.faltas_ano;
+    res.json({ ok: true, presenca: presencas[0] });
   } catch (e) { next(e); }
 });
 app.get("/api/professor/turmas", professorProtegido, async (req, res, next) => {
@@ -460,6 +548,27 @@ app.post("/api/registros/:id/justificativa", protegido, async (req, res, next) =
   } catch (e) { next(e); }
 });
 // Tratamento final de exceções convertido em respostas JSON consistentes.
-app.use((err, req, res, next) => { console.error(err); if (err.code === "ER_DUP_ENTRY") return res.status(409).json({ ok: false, msg: /professores\.usuario/i.test(err.sqlMessage || "") ? "Já existe um professor com esse usuário." : "Matrícula já existe." }); if (["ER_BAD_FIELD_ERROR", "ER_DATA_TOO_LONG"].includes(err.code)) return res.status(500).json({ ok: false, msg: "Banco desatualizado. Execute migration_curso_tecnico.sql e tente novamente." }); res.status(500).json({ ok: false, msg: "Erro interno do servidor." }); });
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (err.code === "ER_DUP_ENTRY") {
+    return res.status(409).json({ ok: false, msg: /professores\.usuario/i.test(err.sqlMessage || "") ? "Já existe um professor com esse usuário." : "Matrícula já existe." });
+  }
+  if (err.code === "ER_NO_SUCH_TABLE" && /presencas_alunos/i.test(err.sqlMessage || "")) {
+    return res.status(503).json({
+      ok: false,
+      msg: "O banco ainda não tem a tabela de presença em sala. Execute migration_presenca_alunos.sql e reinicie a API.",
+    });
+  }
+  if (err.code === "ER_BAD_FIELD_ERROR" && /presenca\.status/i.test(err.sqlMessage || "")) {
+    return res.status(503).json({
+      ok: false,
+      msg: "A tabela de chamada precisa da coluna de status. Execute migration_status_presenca_alunos.sql.",
+    });
+  }
+  if (["ER_BAD_FIELD_ERROR", "ER_DATA_TOO_LONG"].includes(err.code)) {
+    return res.status(500).json({ ok: false, msg: "Banco desatualizado. Execute migration_curso_tecnico.sql e tente novamente." });
+  }
+  res.status(500).json({ ok: false, msg: "Erro interno do servidor." });
+});
 const porta = Number(process.env.PORT || 3001);
 app.listen(porta, "0.0.0.0", () => console.log(`API disponível em http://localhost:${porta} e na rede local pela porta ${porta}`));

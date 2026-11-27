@@ -5,20 +5,21 @@
   <div><h1>{{ turma_selecionada or "Minhas turmas" }}</h1><p>Olá, {{ professor.nome }}. Presença atualizada automaticamente.</p></div>
 </div>
 <div class="teacher-summary">
-  <section class="card"><span>Presentes</span><strong id="total-presentes">0</strong></section>
-  <section class="card"><span>Chegaram atrasados</span><strong id="total-atrasados">0</strong></section>
-  <section class="card"><span>Sem entrada registrada</span><strong id="total-nao-chegaram">0</strong></section>
+  <section class="card"><span>Presentes em sala</span><strong id="total-presentes-sala">0</strong></section>
+  <section class="card"><span>Faltas registradas</span><strong id="total-faltas-sala">0</strong></section>
+  <section class="card"><span>Aguardando chamada</span><strong id="total-pendentes-sala">0</strong></section>
 </div>
 <section class="card teacher-list">
-  <div class="list-heading"><div><h2>Alunos de hoje</h2><p id="total-alunos"></p></div></div>
+  <div class="list-heading"><div><h2>Alunos de hoje</h2><p>Marque Presente ou Faltou. Para marcar Presente, a entrada do aluno precisa estar registrada.</p><p id="total-alunos"></p></div></div>
   <p id="erro-presencas" class="erro" role="alert" hidden></p>
+  <p id="erro-confirmacao-presenca" class="erro" role="alert" hidden></p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Aluno</th><th>Turma</th><th>Presença</th><th>Entrada</th><th>Saída</th></tr></thead>
-    <tbody id="tabela-presencas"><tr><td class="empty-state" colspan="5">Carregando presenças…</td></tr></tbody>
+    <thead><tr><th>Aluno</th><th>Turma</th><th>Acesso hoje</th><th>Horário de entrada</th><th>Horário de saída</th><th>Chamada de hoje</th><th>Ano (presenças / faltas)</th></tr></thead>
+    <tbody id="tabela-presencas"><tr><td class="empty-state" colspan="7">Carregando presenças…</td></tr></tbody>
   </table></div>
 </section>
 {% endblock %}
 {% block scripts %}
 {# O script consulta a API periodicamente para manter as presenças atualizadas. #}
-<script src="/static/js/professor.js"></script>
+<script src="/static/js/professor.js?v=3"></script>
 {% endblock %}

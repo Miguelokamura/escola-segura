@@ -811,6 +811,9 @@ th, html[data-theme="claro"] th, html[data-theme="escuro"] th { color: #fff; bac
 .teacher-classes label { display: flex; align-items: center; gap: 7px; color: var(--texto); }
 .teacher-classes input { width: 18px; height: 18px; margin: 0; accent-color: var(--vinho); }
 .teacher-list { margin-top: 24px; }
+.attendance-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.attendance-actions button { min-width: 78px; }
+.attendance-actions button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
 .cancel-edit-link { display: inline-flex; min-height: 42px; align-items: center; padding: 9px 14px; border-radius: 8px; text-decoration: none; }
 .inline-action-form { display: inline; }
 .actions-cell a.mini { display: inline-flex; align-items: center; text-decoration: none; }

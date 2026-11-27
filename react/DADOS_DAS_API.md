@@ -55,7 +55,10 @@ As rotas abaixo são montadas sob o prefixo `/api`:
 | `POST /registros/:id/justificativa` | Registra justificativa em uma tentativa negada por intervalo. |
 | `GET/POST /professores`, `PUT /professores/:id`, `POST /professores/:id/toggle` | Consulta, cadastra, atualiza, ativa ou desativa professores. |
 | `GET /professores/turmas` | Lista as turmas disponíveis para associação a professores. |
-| `GET /professor/turmas`, `GET /professor/presencas` | Retorna turmas e presenças permitidas ao professor autenticado. |
+| `GET /professor/turmas`, `GET /professor/presencas` | Retorna turmas, acessos do dia e presenças anuais confirmadas dos alunos. |
+| `POST /professor/alunos/:id/presenca` | Marca um aluno como presente ou faltou na turma do professor. A opção Presente exige entrada ativa registrada no dia. |
+
+A chamada só fica disponível de segunda a sexta. O acumulado anual conta presenças e faltas registradas desde 1º de janeiro.
 
 O middleware `protegido` aceita sessão de administrador ou a chave móvel configurada. As rotas de professor usam `professorProtegido`, que verifica se o perfil está ativo. A validação de aluno também checa limites de campos, turma/sala e curso técnico.
 
@@ -78,7 +81,10 @@ O login cria uma sessão Flask. As páginas administrativas e a maioria dos endp
 | `GET/POST /api/acesso` | Recebe leituras do Arduino por parâmetros ou JSON. |
 | `GET /api/registros` | Retorna o histórico de acessos. |
 | `POST /api/registros/:id/justificativa` | Registra justificativa para uma tentativa elegível. |
-| `GET /api/professor/turmas`, `GET /api/professor/presencas` | Retorna as turmas e presenças do professor autenticado. |
+| `GET /api/professor/turmas`, `GET /api/professor/presencas` | Retorna turmas, acessos do dia e presenças anuais confirmadas dos alunos. |
+| `POST /api/professor/alunos/:id/presenca` | Marca um aluno como presente ou faltou na turma do professor. A opção Presente exige entrada ativa registrada no dia. |
+
+A chamada só fica disponível de segunda a sexta. O acumulado anual conta presenças e faltas registradas desde 1º de janeiro.
 
 As páginas HTML `/login`, `/`, `/alunos`, `/scanner`, `/registros`, `/professores` e `/professor` são renderizadas pelo Flask; não são endpoints da API Express.
 

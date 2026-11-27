@@ -2,7 +2,7 @@
 import io
 import os
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 import mysql.connector
@@ -27,8 +27,23 @@ app.secret_key = SECRET_KEY
 
 @app.errorhandler(mysql.connector.Error)
 def handle_database_error(error):
-    """Converte falhas de banco em uma resposta temporária sem expor detalhes."""
+    """Converte falhas do banco em mensagens próprias para API ou página HTML."""
     app.logger.exception("Falha ao acessar o banco de dados.", exc_info=error)
+    if request.path.startswith("/api/"):
+        if getattr(error, "errno", None) == 1146 and "presencas_alunos" in str(error):
+            return jsonify({
+                "ok": False,
+                "msg": "O banco ainda não tem a tabela de presença em sala. Execute react/server/migration_presenca_alunos.sql e reinicie a aplicação.",
+            }), 503
+        if getattr(error, "errno", None) == 1054 and "presenca.status" in str(error):
+            return jsonify({
+                "ok": False,
+                "msg": "A tabela de chamada precisa da coluna de status. Execute react/server/migration_status_presenca_alunos.sql.",
+            }), 503
+        return jsonify({
+            "ok": False,
+            "msg": "Não foi possível acessar o banco agora. Verifique a conexão e tente novamente.",
+        }), 503
     return "Não foi possível acessar o banco agora. Verifique a conexão e tente novamente.", 503
 
 
@@ -367,18 +382,23 @@ def api_professor_presencas():
         (professor_id,))
     turmas_permitidas = [linha["turma"] for linha in turmas]
     turma = request.args.get("turma", "")
+    if not turma and turmas_permitidas:
+        turma = turmas_permitidas[0]
     if turma and turma not in turmas_permitidas:
         return jsonify({"ok": False, "msg": "Você não tem acesso a esta turma."}), 403
     # As subconsultas escolhem os eventos válidos mais recentes do dia por aluno.
     filtro_turma = " AND a.turma=%s" if turma else ""
     parametros = (professor_id, turma) if turma else (professor_id,)
     alunos = query(
-        "SELECT a.nome, a.matricula, a.turma, r.tipo, r.status, "
+        "SELECT a.id, a.nome, a.matricula, a.turma, r.tipo, r.status, "
         "entrada.status AS status_entrada, "
         "DATE_FORMAT(entrada.data_hora, '%d/%m/%Y %H:%i') "
         "AS data_hora_entrada, "
         "DATE_FORMAT(saida.data_hora, '%d/%m/%Y %H:%i') "
-        "AS data_hora_saida "
+        "AS data_hora_saida, "
+        "presenca.status AS presenca_status, "
+        "COALESCE(historico.presencas_ano, 0) AS presencas_ano, "
+        "COALESCE(historico.faltas_ano, 0) AS faltas_ano "
         "FROM alunos a JOIN professor_turmas pt ON pt.turma=a.turma "
         "LEFT JOIN registros r ON r.id=("
         "SELECT r2.id FROM registros r2 WHERE r2.aluno_id=a.id "
@@ -395,10 +415,76 @@ def api_professor_presencas():
         "AND DATE(r4.data_hora)=CURDATE() AND r4.tipo='SAIDA' "
         "AND r4.status IN ('AUTORIZADO','ATRASADO') "
         "ORDER BY r4.data_hora DESC, r4.id DESC LIMIT 1) "
+        "LEFT JOIN presencas_alunos presenca ON presenca.aluno_id=a.id "
+        "AND presenca.data_presenca=CURDATE() "
+        "LEFT JOIN (SELECT aluno_id, "
+        "COUNT(CASE WHEN status='PRESENTE' THEN 1 END) AS presencas_ano, "
+        "COUNT(CASE WHEN status='FALTOU' THEN 1 END) AS faltas_ano "
+        "FROM presencas_alunos WHERE data_presenca >= MAKEDATE(YEAR(CURDATE()), 1) "
+        "AND data_presenca <= CURDATE() GROUP BY aluno_id) historico "
+        "ON historico.aluno_id=a.id "
         "WHERE pt.professor_id=%s AND a.ativo=TRUE" + filtro_turma +
         " ORDER BY a.turma, a.nome", parametros)
+    hoje = query("SELECT CURDATE() AS hoje")[0]["hoje"]
+    inicio_ano = date(hoje.year, 1, 1)
+    dias_letivos_ano = sum(
+        (inicio_ano + timedelta(days=offset)).weekday() < 5
+        for offset in range((hoje - inicio_ano).days + 1))
     return jsonify({"turmas": turmas_permitidas, "turma": turma or None,
-                    "alunos": alunos})
+                    "alunos": alunos, "dias_letivos_ano": dias_letivos_ano,
+                    "dia_escolar": hoje.weekday() < 5})
+
+
+@app.route("/api/professor/alunos/<int:aid>/presenca", methods=["POST"])
+@professor_required
+def api_professor_confirmar_presenca_aluno(aid):
+    """Registra a presença ou falta diária do aluno para a turma do professor."""
+    dados = request.get_json(silent=True) or {}
+    turma = str(dados.get("turma", "")).strip()
+    status = str(dados.get("status", "")).strip().upper()
+    if not turma:
+        return jsonify({"ok": False, "msg": "Selecione uma turma para confirmar a presença."}), 400
+    if status not in ("PRESENTE", "FALTOU"):
+        return jsonify({"ok": False, "msg": "Escolha Presente ou Faltou."}), 400
+    professor_id = session["professor"]["id"]
+    autorizado = query(
+        "SELECT a.id FROM alunos a JOIN professor_turmas pt ON pt.turma=a.turma "
+        "WHERE a.id=%s AND a.turma=%s AND a.ativo=TRUE AND pt.professor_id=%s",
+        (aid, turma, professor_id))
+    if not autorizado:
+        return jsonify({"ok": False, "msg": "Aluno não encontrado em uma turma vinculada ao seu perfil."}), 403
+    hoje = query("SELECT CURDATE() AS hoje")[0]["hoje"]
+    if hoje.weekday() >= 5:
+        return jsonify({"ok": False, "msg": "A presença em sala só pode ser confirmada de segunda a sexta."}), 409
+    if status == "PRESENTE":
+        ultimo_acesso = query(
+            "SELECT tipo FROM registros WHERE aluno_id=%s AND DATE(data_hora)=CURDATE() "
+            "AND status IN ('AUTORIZADO','ATRASADO') "
+            "ORDER BY data_hora DESC, id DESC LIMIT 1",
+            (aid,))
+        if not ultimo_acesso or ultimo_acesso[0]["tipo"] != "ENTRADA":
+            return jsonify({"ok": False, "msg": "O aluno precisa ter uma entrada ativa registrada hoje para marcar presença."}), 409
+    query(
+        "INSERT INTO presencas_alunos "
+        "(aluno_id, professor_id, turma, data_presenca, status) "
+        "VALUES (%s, %s, %s, CURDATE(), %s) "
+        "ON DUPLICATE KEY UPDATE professor_id=VALUES(professor_id), "
+        "turma=VALUES(turma), status=VALUES(status), confirmado_em=CURRENT_TIMESTAMP",
+        (aid, professor_id, turma, status), fetch=False, commit=True)
+    presenca = query(
+        "SELECT status "
+        "FROM presencas_alunos WHERE aluno_id=%s AND data_presenca=CURDATE()",
+        (aid,))
+    total_ano = query(
+        "SELECT COUNT(CASE WHEN status='PRESENTE' THEN 1 END) AS presencas_ano, "
+        "COUNT(CASE WHEN status='FALTOU' THEN 1 END) AS faltas_ano "
+        "FROM presencas_alunos "
+        "WHERE aluno_id=%s AND data_presenca >= MAKEDATE(YEAR(CURDATE()), 1) "
+        "AND data_presenca <= CURDATE()",
+        (aid,))
+    return jsonify({"ok": True, "presenca": {
+        **presenca[0], "presencas_ano": total_ano[0]["presencas_ano"],
+        "faltas_ano": total_ano[0]["faltas_ano"]}})
 
 @app.route("/api/professor/turmas")
 @professor_required

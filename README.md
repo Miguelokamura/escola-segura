@@ -18,6 +18,7 @@ Esta migração mantém as funcionalidades do projeto Flask em uma arquitetura J
 1. Entre na pasta `react`: `cd react`.
 2. Copie `server/.env.example` para `server/.env` e preencha a senha do MySQL.
 3. Use `server/database.sql` para criar o banco.
+   Em bancos já existentes, execute `server/migration_presenca_alunos.sql`. Se a tabela já tiver sido criada pela versão anterior da chamada, execute também `server/migration_status_presenca_alunos.sql`.
 4. Instale as dependências: `npm install`.
 5. Em terminais separados, execute `npm run dev:server` e `npm run dev:client`.
 6. Acesse a URL mostrada pelo Vite (normalmente `http://localhost:5173`).
