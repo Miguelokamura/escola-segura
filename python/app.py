@@ -33,12 +33,12 @@ def handle_database_error(error):
         if getattr(error, "errno", None) == 1146 and "presencas_alunos" in str(error):
             return jsonify({
                 "ok": False,
-                "msg": "O banco ainda não tem a tabela de presença em sala. Execute react/server/migration_presenca_alunos.sql e reinicie a aplicação.",
+                "msg": "Banco desatualizado: o esquema completo está em react/server/database.sql. Use esse arquivo para preparar um banco novo.",
             }), 503
         if getattr(error, "errno", None) == 1054 and "presenca.status" in str(error):
             return jsonify({
                 "ok": False,
-                "msg": "A tabela de chamada precisa da coluna de status. Execute react/server/migration_status_presenca_alunos.sql.",
+                "msg": "Banco desatualizado: o esquema completo está em react/server/database.sql. Use esse arquivo para preparar um banco novo.",
             }), 503
         return jsonify({
             "ok": False,

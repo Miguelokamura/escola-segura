@@ -1,16 +1,18 @@
--- 1. Cria o banco de dados
+-- Esquema completo e atual do Escola Segura.
+-- Execute este arquivo para criar a estrutura do banco.
+-- Pode ser repetido em bancos com esta estrutura; tabelas existentes são preservadas.
 CREATE DATABASE IF NOT EXISTS escola_segura CHARACTER SET utf8mb4;
 USE escola_segura;
 
--- 2. Tabela de administradores
-CREATE TABLE administradores (
+-- Administradores do painel.
+CREATE TABLE IF NOT EXISTS administradores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario VARCHAR(50) UNIQUE NOT NULL,
     senha_hash VARCHAR(255) NOT NULL
 );
 
--- 3. Tabelas de professores e salas vinculadas
-CREATE TABLE professores (
+-- Professores e turmas sob sua responsabilidade.
+CREATE TABLE IF NOT EXISTS professores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(120) NOT NULL,
     usuario VARCHAR(50) UNIQUE NOT NULL,
@@ -19,15 +21,15 @@ CREATE TABLE professores (
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE professor_turmas (
+CREATE TABLE IF NOT EXISTS professor_turmas (
     professor_id INT NOT NULL,
     turma VARCHAR(60) NOT NULL,
     PRIMARY KEY (professor_id, turma),
     FOREIGN KEY (professor_id) REFERENCES professores(id) ON DELETE CASCADE
 );
 
--- 4. Tabela de alunos
-CREATE TABLE alunos (
+-- Alunos cadastrados.
+CREATE TABLE IF NOT EXISTS alunos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     matricula VARCHAR(20) UNIQUE NOT NULL,
@@ -41,7 +43,7 @@ CREATE TABLE alunos (
 );
 
 -- 4.1 Confirmação diária de presença dos alunos em sala.
-CREATE TABLE presencas_alunos (
+CREATE TABLE IF NOT EXISTS presencas_alunos (
     aluno_id INT NOT NULL,
     professor_id INT NULL,
     turma VARCHAR(60) NOT NULL,
@@ -53,8 +55,8 @@ CREATE TABLE presencas_alunos (
     FOREIGN KEY (professor_id) REFERENCES professores(id) ON DELETE SET NULL
 );
 
--- 5. Tabela de registros de acesso
-CREATE TABLE registros (
+-- Registros de entrada e saída, atrasos, bloqueios e justificativas.
+CREATE TABLE IF NOT EXISTS registros (
     id INT AUTO_INCREMENT PRIMARY KEY,
     aluno_id INT NOT NULL,
     tipo ENUM('ENTRADA','SAIDA') NOT NULL,
@@ -68,9 +70,5 @@ CREATE TABLE registros (
     FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE
 );
 
--- 5. Confirmar que as tabelas foram criadas
+-- Lista as tabelas criadas.
 SHOW TABLES;
-
--- Execute uma vez em bancos existentes para habilitar atrasos.
--- ALTER TABLE registros MODIFY status ENUM('AUTORIZADO','ATRASADO','NEGADO') NOT NULL;
--- ALTER TABLE registros ADD COLUMN minutos_atraso INT NULL AFTER status;

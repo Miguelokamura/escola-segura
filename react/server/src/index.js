@@ -556,17 +556,17 @@ app.use((err, req, res, next) => {
   if (err.code === "ER_NO_SUCH_TABLE" && /presencas_alunos/i.test(err.sqlMessage || "")) {
     return res.status(503).json({
       ok: false,
-      msg: "O banco ainda não tem a tabela de presença em sala. Execute migration_presenca_alunos.sql e reinicie a API.",
+      msg: "Banco desatualizado: o esquema completo está em database.sql. Use esse arquivo para preparar um banco novo.",
     });
   }
   if (err.code === "ER_BAD_FIELD_ERROR" && /presenca\.status/i.test(err.sqlMessage || "")) {
     return res.status(503).json({
       ok: false,
-      msg: "A tabela de chamada precisa da coluna de status. Execute migration_status_presenca_alunos.sql.",
+      msg: "Banco desatualizado: o esquema completo está em database.sql. Use esse arquivo para preparar um banco novo.",
     });
   }
   if (["ER_BAD_FIELD_ERROR", "ER_DATA_TOO_LONG"].includes(err.code)) {
-    return res.status(500).json({ ok: false, msg: "Banco desatualizado. Execute migration_curso_tecnico.sql e tente novamente." });
+    return res.status(500).json({ ok: false, msg: "Banco desatualizado: consulte o esquema completo em database.sql." });
   }
   res.status(500).json({ ok: false, msg: "Erro interno do servidor." });
 });
